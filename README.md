@@ -35,11 +35,7 @@ Every fact on the site comes from the Steam store copy, the game's legal documen
 
 ## Publish on GitHub Pages (one time)
 
-1. **Create the repository.** On GitHub, create a new **public** repository named `ordnix-site`. Pages on a private repository needs a paid plan. Then, in this folder:
-   ```
-   git remote add origin https://github.com/YOUR-USER/ordnix-site.git
-   git push -u origin main
-   ```
+1. **The repository** is https://github.com/cdggpvc2w6-max/ORDNIX_Public_Website (public; the account `cdggpvc2w6-max` exists only for this site). This folder's `origin` points at it, so publishing a change is `git push`. Commits here use the account's private no-reply address, never a personal email.
 2. **Turn on Pages.** In the repository go to Settings → Pages:
    - Source: **Deploy from a branch**
    - Branch: **main**, folder **/ (root)**
@@ -57,7 +53,7 @@ Every fact on the site comes from the Steam store copy, the game's legal documen
    | AAAA | @ | 2606:50c0:8001::153 |
    | AAAA | @ | 2606:50c0:8002::153 |
    | AAAA | @ | 2606:50c0:8003::153 |
-   | CNAME | www | YOUR-USER.github.io |
+   | CNAME | www | cdggpvc2w6-max.github.io |
 
 5. **HTTPS.** When the DNS check on the Pages settings screen turns green (minutes to a few hours), tick **Enforce HTTPS**.
 6. **Verify the domain.** This stops anyone else from claiming it on GitHub. Go to your GitHub account (not the repository) → Settings → Pages → Add a domain → `ordnix.ca`, then add the TXT record GitHub shows you at your registrar.
