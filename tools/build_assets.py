@@ -11,6 +11,7 @@ Sources (all local, all the developer's own):
 """
 import html
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -24,8 +25,9 @@ from PIL import Image
 SITE = Path(__file__).resolve().parents[1]
 MEDIA = Path(r"C:\Projects\ORDNIX_MEDIA_20260925")
 GAME = Path(r"C:\Projects\rts_wargame")
-FF = Path(r"C:\Users\Master\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe"
-          r"\ffmpeg-8.1.2-full_build\bin\ffmpeg.exe")
+# ffmpeg from PATH, else the WinGet (Gyan.FFmpeg) install under this user's LOCALAPPDATA
+FF = Path(shutil.which("ffmpeg") or next(iter(sorted(
+    (Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft/WinGet/Packages").glob("Gyan.FFmpeg*/ffmpeg-*/bin/ffmpeg.exe"))), "ffmpeg"))
 
 SHOTS = [  # file stem in MEDIA/screenshots, caption
     ("ss02_gameplay_hud_armor_column", "Command view: an armored column, the deploy tray and the minimap."),
