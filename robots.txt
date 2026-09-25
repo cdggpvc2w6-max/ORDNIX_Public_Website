@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://ordnix.ca/sitemap.xml
