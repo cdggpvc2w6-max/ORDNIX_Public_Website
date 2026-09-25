@@ -1,0 +1,213 @@
+// Browser test of the built site: serves this folder, drives headless Chrome (or Edge) over the DevTools protocol,
+// clicks through every interactive function and saves full-page renders to tools/_out/. Run from anywhere:
+//
+//     node tools/browser_test.mjs          (Node 22+; exit code 1 on any FAIL or console error)
+//
+// Reddit hosts are blocked at the network layer, so the consent/pixel test proves the CSP allows the pixel
+// without sending anything to Reddit. The browser uses a throwaway profile and renders offscreen.
+import { spawn } from "node:child_process";
+import { writeFileSync, mkdirSync, existsSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const SITE = fileURLToPath(new URL("..", import.meta.url));
+const OUT = join(SITE, "tools", "_out");
+mkdirSync(OUT, { recursive: true });
+const CHROME = ["C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "/usr/bin/google-chrome", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"].find((p) => existsSync(p));
+if (!CHROME) { console.error("no Chrome or Edge found"); process.exit(2); }
+const BASE = "http://127.0.0.1:8765";
+const PORT = 9333;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const server = spawn(process.platform === "win32" ? "python" : "python3", ["-m", "http.server", "8765", "--bind", "127.0.0.1"], { cwd: SITE, stdio: "ignore" });
+for (let i = 0; i < 40; i++) { try { await (await fetch(BASE + "/")).arrayBuffer(); break; } catch { await sleep(250); } }  // read the body: an unread HTTP/1.0 reply trips undici
+const chrome = spawn(CHROME, ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--mute-audio", "--no-first-run",
+  "--no-default-browser-check", `--remote-debugging-port=${PORT}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), "ordnix-site-test-"))}`,
+  "--window-size=1440,900", "--autoplay-policy=no-user-gesture-required", "about:blank"], { stdio: "ignore" });
+
+let list;
+for (let i = 0; i < 60; i++) { try { list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json(); break; } catch { await sleep(250); } }
+const target = list.find((t) => t.type === "page");
+const ws = new WebSocket(target.webSocketDebuggerUrl);
+let seq = 0; const pending = new Map(); const logs = []; let loaded = false;
+ws.onmessage = (m) => {
+  const d = JSON.parse(m.data);
+  if (d.id && pending.has(d.id)) { pending.get(d.id)(d); pending.delete(d.id); return; }
+  if (d.method === "Page.loadEventFired") loaded = true;
+  if (d.method === "Runtime.exceptionThrown") logs.push("EXCEPTION " + JSON.stringify(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text));
+  if (d.method === "Runtime.consoleAPICalled" && ["error", "warning"].includes(d.params.type)) logs.push("CONSOLE." + d.params.type + " " + d.params.args.map((a) => a.value ?? a.description).join(" "));
+  if (d.method === "Log.entryAdded" && ["error", "warning"].includes(d.params.entry.level)) logs.push("LOG." + d.params.entry.level + " " + d.params.entry.text + " " + (d.params.entry.url || ""));
+};
+await new Promise((r) => (ws.onopen = r));
+const send = (method, params = {}) => new Promise((res, rej) => {
+  const i = ++seq; pending.set(i, (d) => (d.error ? rej(new Error(method + ": " + JSON.stringify(d.error))) : res(d.result)));
+  ws.send(JSON.stringify({ id: i, method, params }));
+});
+await send("Page.enable"); await send("Runtime.enable"); await send("Log.enable"); await send("Network.enable");
+await send("Network.setBlockedURLs", { urls: ["*reddit.com*", "*redditstatic.com*"] });
+
+const ev = async (expr) => {
+  const r = await send("Runtime.evaluate", { expression: expr, returnByValue: true, awaitPromise: true });
+  if (r.exceptionDetails) throw new Error("eval failed: " + expr + " :: " + JSON.stringify(r.exceptionDetails.exception?.description));
+  return r.result.value;
+};
+const viewport = (w, h, mobile = false) => send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile });
+async function go(path, settle = 1800) {
+  loaded = false; logs.push("--- " + path);
+  await send("Page.navigate", { url: BASE + path });
+  for (let i = 0; i < 80 && !loaded; i++) await sleep(100);
+  await sleep(settle);
+}
+async function shot(name, full = false) {
+  if (full) {
+    await ev(`document.getElementById('boot')?.remove(); document.querySelectorAll('.reveal').forEach(e=>e.classList.add('in')); 1`);
+    await sleep(900);
+  }
+  const params = { format: "jpeg", quality: 72 };
+  if (full) {
+    const m = await ev(`({w: document.documentElement.clientWidth, h: document.documentElement.scrollHeight})`);
+    Object.assign(params, { captureBeyondViewport: true, clip: { x: 0, y: 0, width: m.w, height: m.h, scale: 1 } });
+  }
+  const r = await send("Page.captureScreenshot", params);
+  writeFileSync(`${OUT}/${name}.jpg`, Buffer.from(r.data, "base64"));
+}
+const results = [];
+const check = (name, ok, detail = "") => { results.push(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? "  (" + detail + ")" : ""}`); };
+
+// ---------------------------------------------------------------- desktop
+await viewport(1440, 900);
+await go("/", 2600);
+check("boot overlay dismissed itself", await ev(`!document.getElementById('boot')`));
+check("hero video playing", await ev(`(()=>{const v=document.querySelector('.hero-media video');return !!v && !v.paused && v.readyState>=2})()`));
+check("radar canvas sized", await ev(`document.querySelector('.hero-canvas').width>0`));
+check("UTC clock ticking", await ev(`/^\\d\\d:\\d\\d:\\d\\dZ$/.test(document.querySelector('[data-clock]').textContent)`));
+const heroHref = await ev(`document.querySelector('a[data-steam=hero]').href`);
+check("hero Steam link carries site UTM", heroHref.includes("utm_source=ordnix_site") && heroHref.includes("utm_content=hero"), heroHref);
+check("Steam links open in a new tab", await ev(`[...document.querySelectorAll('a[data-steam]')].every(a=>a.target==='_blank'&&a.rel.includes('noopener'))`));
+check("Reddit links hidden while unconfigured", await ev(`[...document.querySelectorAll('a[data-link=reddit]')].every(a=>a.offsetParent===null)`));
+check("consent banner hidden with no pixel id", await ev(`!document.getElementById('consent').classList.contains('show')`));
+check("privacy-choices button hidden with no pixel id", await ev(`document.querySelector('[data-privacy-choices]').hidden`));
+await shot("d_home_hero");
+// dropdown
+await ev(`document.querySelector('[aria-controls=dd-support]').click(); 1`); await sleep(300);
+check("Support dropdown opens on click", await ev(`document.getElementById('dd-support').classList.contains('open')`));
+await shot("d_home_dropdown");
+await ev(`document.body.click(); 1`); await sleep(250);
+check("dropdown closes on outside click", await ev(`!document.getElementById('dd-support').classList.contains('open')`));
+// trailer modal
+await ev(`document.querySelector('.hero [data-trailer="1"]').click(); 1`); await sleep(2500);
+check("trailer dialog opens", await ev(`document.getElementById('trailer-dialog').open`));
+check("trailer 1 loads (metadata)", await ev(`(()=>{const v=document.querySelector('#trailer-dialog video');return v.src.endsWith('ordnix_trailer1_1080p.mp4') && v.readyState>=1 && Math.round(v.duration)===64})()`),
+  await ev(`(()=>{const v=document.querySelector('#trailer-dialog video');return v.src.split('/').pop()+' rs='+v.readyState+' dur='+v.duration})()`));
+await shot("d_trailer_modal");
+await ev(`document.querySelector('#trailer-dialog [data-tab="2"]').click(); 1`); await sleep(2000);
+check("trailer tab 2 switches inside the dialog", await ev(`(()=>{const v=document.querySelector('#trailer-dialog video');return v.src.endsWith('ordnix_trailer2_1080p.mp4') && Math.round(v.duration)===53})()`));
+await ev(`document.querySelector('#trailer-dialog .close-btn').click(); 1`); await sleep(300);
+check("trailer dialog closes and pauses", await ev(`!document.getElementById('trailer-dialog').open && document.querySelector('#trailer-dialog video').paused`));
+// lightbox
+await ev(`document.querySelector('.gallery .shot').click(); 1`); await sleep(1200);
+check("lightbox opens on a screenshot", await ev(`document.getElementById('lightbox').open && document.querySelector('#lightbox img').naturalWidth===1920`));
+await ev(`document.getElementById('lightbox').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true})); 1`); await sleep(500);
+check("lightbox arrow key advances", (await ev(`document.querySelector('#lightbox [data-count]').textContent`)) === "02 / 06");
+await shot("d_lightbox");
+await ev(`document.getElementById('lightbox').close(); 1`);
+// console
+await ev(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'\`',bubbles:true})); 1`); await sleep(300);
+check("console opens on backtick", await ev(`document.getElementById('console').open`));
+for (const cmd of ["help", "sitrep", "ranked", "reddit", "bogus"]) {
+  await ev(`(()=>{const i=document.querySelector('.console-in input'); i.value=${JSON.stringify(cmd)}; i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})); return 1})()`);
+}
+const conText = await ev(`document.querySelector('.console-out').textContent`);
+check("console runs commands", conText.includes("COMMANDS") && conText.includes("STATUS: COMING SOON") && conText.includes("Unknown command: bogus") && conText.includes("being set up"));
+await shot("d_console");
+await ev(`document.getElementById('console').close(); 1`);
+await ev(`document.querySelector('.gallery.small').scrollIntoView(); 1`); await sleep(1500);
+check("lazy thumbnails load when scrolled to", await ev(`[...document.querySelectorAll('.gallery.small .shot img')].every(i=>i.complete && i.naturalWidth===640)`));
+await ev(`document.querySelector('.site-footer').scrollIntoView(); 1`); await sleep(400);
+check("footer Wishlist button text is dark on amber", (await ev(`getComputedStyle(document.querySelector('.site-footer .btn-primary')).color`)) === "rgb(26, 15, 2)");
+await ev(`window.scrollTo(0,0); 1`); await sleep(300);
+await shot("d_home_full", true);
+
+await go("/game/"); await shot("d_game_full", true);
+await go("/media/"); await sleep(800);
+check("inline player loads trailer 1", await ev(`(()=>{const v=document.querySelector('[data-player] video');return v.src.endsWith('ordnix_trailer1_1080p.mp4')})()`));
+check("media gallery has 14 shots", (await ev(`document.querySelectorAll('.gallery .shot').length`)) === 14);
+await shot("d_media_full", true);
+
+await go("/support/");
+await ev(`(()=>{const i=document.getElementById('faq-search'); i.value='deck'; i.dispatchEvent(new Event('input')); return 1})()`); await sleep(200);
+const vis = await ev(`[...document.querySelectorAll('.faq details')].filter(d=>!d.hidden && d.closest('#faq')).map(d=>d.id)`);
+check("FAQ search filters", vis.includes("q-controller") && !vis.includes("q-price"), vis.join(","));
+await ev(`(()=>{const i=document.getElementById('faq-search'); i.value=''; i.dispatchEvent(new Event('input')); document.querySelector('[data-cat-filter=ranked]').click(); return 1})()`); await sleep(200);
+const vis2 = await ev(`[...document.querySelectorAll('#faq .faq details')].filter(d=>!d.hidden).map(d=>d.dataset.cat)`);
+check("FAQ category filter", vis2.length > 0 && vis2.every((c) => c === "ranked"), vis2.length + " ranked");
+await ev(`document.querySelector('[data-cat-filter=all]').click(); 1`);
+await ev(`document.querySelectorAll('.checker input[data-req]').forEach(b=>{b.checked=true;b.dispatchEvent(new Event('change'))}); 1`); await sleep(200);
+check("bold words inside checker help stay inline", await ev(`getComputedStyle(document.querySelector('.check small b')).display === 'inline'`));
+check("eligibility checker clears", (await ev(`document.querySelector('.verdict .state').textContent`)) === "RANKED: CLEARED");
+await ev(`(()=>{const b=document.querySelector('.checker input[data-req=tpm]'); b.checked=false; b.dispatchEvent(new Event('change')); return 1})()`);
+check("eligibility checker names the missing check", (await ev(`document.querySelector('.verdict .detail').textContent`)).includes("TPM"));
+await shot("d_support_full", true);
+await go("/support/");
+check("checker state persisted across reload", (await ev(`document.querySelector('.verdict .state').textContent`)) === "RANKED: 1 CHECK OPEN");
+await go("/support/?q=family");
+check("?q= prefill filters the FAQ", await ev(`document.getElementById('faq-search').value==='family' && !document.getElementById('q-family-sharing').hidden && document.getElementById('q-price').hidden`));
+await go("/support/#q-ranked-unlock", 1200);
+check("FAQ deep link opens its answer", await ev(`document.getElementById('q-ranked-unlock').open`));
+
+await go("/press/"); await shot("d_press_full", true);
+await go("/play/?utm_source=reddit&utm_medium=paid_social&utm_campaign=cs_wishlist_2609&utm_content=navy_launch&utm_term=strat");
+const playHref = await ev(`document.querySelector('a[data-steam=landing-hero]').href`);
+check("landing passes the Reddit ad's UTM to Steam", playHref.includes("utm_source=reddit") && playHref.includes("utm_content=navy_launch") && playHref.includes("utm_term=strat") && !playHref.includes("ordnix_site"), playHref);
+check("landing is noindex", await ev(`document.querySelector('meta[name=robots]')?.content==='noindex, follow'`));
+await shot("d_play_full", true);
+await go("/game/");
+check("UTM survives navigation within the session", (await ev(`document.querySelector('a[data-steam=nav]').href`)).includes("utm_campaign=cs_wishlist_2609"));
+await go("/legal/"); await shot("d_legal_full", true);
+await go("/legal/eula/");
+await ev(`window.scrollTo(0, document.body.scrollHeight*0.5); 1`); await sleep(500);
+check("legal TOC scrollspy marks a section", await ev(`!!document.querySelector('.toc a.on')`));
+check("reading progress bar moves", await ev(`parseFloat(document.querySelector('.progress').style.width)>10`));
+await shot("d_eula_view");
+await go("/404.html"); await shot("d_404");
+check("404 uses root-absolute assets", await ev(`getComputedStyle(document.body).backgroundColor==='rgb(5, 8, 10)' && document.querySelector('.brand img').naturalWidth>0`));
+
+// consent + pixel under the CSP (Reddit hosts blocked at the network: nothing leaves this machine)
+await send("Page.addScriptToEvaluateOnNewDocument", { source: `Object.defineProperty(window,'ORDNIX_CONFIG',{configurable:true,set(v){v.redditPixelId='a2_cdptest';v.redditUrl='https://www.reddit.com/user/example/';this.__c=v},get(){return this.__c}})` });
+await go("/");
+check("consent banner shows when a pixel id is set", await ev(`document.getElementById('consent').classList.contains('show')`));
+check("Reddit links appear once configured", await ev(`[...document.querySelectorAll('a[data-link=reddit]')].some(a=>a.offsetParent!==null && a.href.includes('/user/example/'))`));
+await shot("d_consent");
+const before = logs.length;
+await ev(`document.querySelector('[data-consent=allow]').click(); 1`); await sleep(1500);
+check("Allow loads the pixel queue", await ev(`typeof window.rdt==='function'`));
+const cspHits = logs.slice(before).filter((l) => /Content Security Policy|Refused/.test(l));
+check("CSP does not block the pixel script", cspHits.length === 0, cspHits.join(" | "));
+check("consent remembered", await ev(`localStorage.getItem('ordnix_consent')==='granted'`));
+
+// ---------------------------------------------------------------- phone
+await send("Page.removeScriptToEvaluateOnNewDocument", { identifier: "1" }).catch(() => {});
+await viewport(390, 844, true);
+await go("/", 2600); await ev(`localStorage.clear(); 1`);
+await shot("m_home_hero");
+await ev(`document.querySelector('.nav-toggle').click(); 1`); await sleep(400);
+check("mobile menu opens", await ev(`document.querySelector('.mobile-menu').classList.contains('open')`));
+check("mobile menu covers the screen below the header", await ev(`(()=>{const r=document.querySelector('.mobile-menu').getBoundingClientRect(); return r.top===68 && r.height>=844-68-1})()`),
+  JSON.stringify(await ev(`(()=>{const r=document.querySelector('.mobile-menu').getBoundingClientRect(); return [r.top, r.height]})()`)));
+await shot("m_menu");
+await ev(`document.querySelector('.nav-toggle').click(); 1`); await sleep(300);
+check("no horizontal overflow on phone (home)", await ev(`document.documentElement.scrollWidth<=390`), String(await ev(`document.documentElement.scrollWidth`)));
+await shot("m_home_full", true);
+await go("/support/#eligibility", 1500); await shot("m_checker");
+await go("/support/"); check("no horizontal overflow on phone (support)", await ev(`document.documentElement.scrollWidth<=390`)); await shot("m_support_full", true);
+await go("/legal/eula/"); check("no horizontal overflow on phone (eula)", await ev(`document.documentElement.scrollWidth<=390`));
+await go("/play/"); check("no horizontal overflow on phone (play)", await ev(`document.documentElement.scrollWidth<=390`)); await shot("m_play_full", true);
+
+writeFileSync(`${OUT}/results.txt`, results.join("\n") + "\n\nLOGS:\n" + logs.join("\n") + "\n");
+console.log(results.join("\n"));
+console.log("\nerrors/warnings logged:", logs.filter((l) => !l.startsWith("---")).length);
+console.log(logs.filter((l) => !l.startsWith("---")).slice(0, 30).join("\n"));
+ws.close(); chrome.kill(); server.kill();
+process.exit(results.some((r) => r.startsWith("FAIL")) || logs.some((l) => !l.startsWith("---")) ? 1 : 0);
