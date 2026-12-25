@@ -12,7 +12,10 @@ window.ORDNIX_CONFIG = {
     active: true,
     badge: "WINTER SALE · 75% OFF",
     text: "Save 75% on Steam Early Access through Jan 4 — Build 6.6.11 live on Windows & Native Linux",
-    cta: "Get on Steam · 75% Off"
+    cta: "Get on Steam · 75% Off",
+    regularPrice: "$24.99",
+    salePrice: "$6.24",
+    endIso: "2027-01-04T18:00:00Z"
   },
 
   // Official community links (set to "" to hide any link).

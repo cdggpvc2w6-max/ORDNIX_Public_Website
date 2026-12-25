@@ -50,8 +50,10 @@ SHOTS = [  # file name in MEDIA/screenshots_steam, caption
 
 DOMAIN_LOOPS = [  # output stem, source clip in MEDIA/store_gifs
     ("loop_rts_fp", "gif01_rts_to_fp.mp4"),
-    ("loop_downtown", "gif02_downtown_war.mp4"),
-    ("loop_air", "gif05_apache_gunship.mp4"),
+    ("loop_downtown", "gif06_downtown_cqb.mp4"),
+    ("loop_armor", "gif07_armor_storm.mp4"),
+    ("loop_air", "gif04_f35_clouds.mp4"),
+    ("loop_nuke", "gif03_nuke_detonation.mp4"),
     ("loop_naval", "gif08_naval_torpedo.mp4"),
 ]
 
@@ -245,7 +247,7 @@ def presskit():
     log("press kit:", round(z.stat().st_size / 1e6, 1), "MB")
 
 
-def video():
+def video(loops_only=False):
     out = SITE / "assets/video"
     loops_out = out / "loops"
     out.mkdir(parents=True, exist_ok=True)
@@ -253,33 +255,36 @@ def video():
     t1 = MEDIA / "trailers_steam/ordnix_trailer1_1080p60_steam.mp4"
     t2 = MEDIA / "trailers_steam/ordnix_trailer2_1080p60_steam.mp4"
     common = ["-c:v", "libx264", "-profile:v", "high", "-preset", "medium", "-pix_fmt", "yuv420p", "-movflags", "+faststart"]
-    # Both Dec 14 trailers: 1080p60 capped around 5 Mbps (well under GitHub's 100 MB limit)
-    for src, name, poster_ss in ((t1, "ordnix_trailer1", "4"), (t2, "ordnix_trailer2", "3")):
-        subprocess.run([str(FF), "-v", "error", "-y", "-i", str(src), "-vf", "scale=1920:1080:flags=lanczos",
-                        *common, "-b:v", "5M", "-maxrate", "6M", "-bufsize", "10M", "-c:a", "aac", "-b:a", "160k",
-                        str(out / f"{name}_1080p.mp4")], check=True)
-        subprocess.run([str(FF), "-v", "error", "-y", "-ss", poster_ss, "-i", str(src), "-frames:v", "1",
-                        "-vf", "scale=1280:720:flags=lanczos", "-q:v", "3",
-                        str(out / f"{name}_poster.jpg")], check=True)
-    # New multi-beat ~13s hero montage loop (RTS->FP + Downtown + Apache + Armor Storm), muted 720p30
+    if not loops_only:
+        # Both Dec 14 trailers: 1080p60 capped around 5 Mbps (well under GitHub's 100 MB limit)
+        for src, name, poster_ss in ((t1, "ordnix_trailer1", "4"), (t2, "ordnix_trailer2", "3")):
+            subprocess.run([str(FF), "-v", "error", "-y", "-i", str(src), "-vf", "scale=1920:1080:flags=lanczos",
+                            *common, "-b:v", "5M", "-maxrate", "6M", "-bufsize", "10M", "-c:a", "aac", "-b:a", "160k",
+                            str(out / f"{name}_1080p.mp4")], check=True)
+            subprocess.run([str(FF), "-v", "error", "-y", "-ss", poster_ss, "-i", str(src), "-frames:v", "1",
+                            "-vf", "scale=1280:720:flags=lanczos", "-q:v", "3",
+                            str(out / f"{name}_poster.jpg")], check=True)
+    # 6-beat cinematic HUD-cropped hero montage loop, muted 720p30
     hero_clips = [
-        MEDIA / "store_gifs/gif01_rts_to_fp.mp4",
         MEDIA / "store_gifs/gif02_downtown_war.mp4",
+        MEDIA / "store_gifs/gif04_f35_clouds.mp4",
         MEDIA / "store_gifs/gif05_apache_gunship.mp4",
         MEDIA / "store_gifs/gif07_armor_storm.mp4",
+        MEDIA / "store_gifs/gif03_nuke_detonation.mp4",
+        MEDIA / "store_gifs/gif08_naval_torpedo.mp4",
     ]
     cmd = [str(FF), "-v", "error", "-y"]
     for c in hero_clips:
         cmd += ["-i", str(c)]
-    fc = ("".join(f"[{i}:v]scale=1280:720:flags=lanczos,fps=30,setsar=1[v{i}];" for i in range(len(hero_clips)))
+    fc = ("".join(f"[{i}:v]scale=1360:765:flags=lanczos,crop=1280:720,fps=30,setsar=1[v{i}];" for i in range(len(hero_clips)))
           + "".join(f"[v{i}]" for i in range(len(hero_clips)))
           + f"concat=n={len(hero_clips)}:v=1:a=0[vout]")
     subprocess.run([*cmd, "-filter_complex", fc, "-map", "[vout]", "-an", *common, "-crf", "26",
                     str(out / "hero_loop_720p.mp4")], check=True)
-    subprocess.run([str(FF), "-v", "error", "-y", "-ss", "0.2", "-i", str(hero_clips[0]), "-frames:v", "1",
-                    "-vf", "scale=1280:720:flags=lanczos", "-q:v", "3",
+    subprocess.run([str(FF), "-v", "error", "-y", "-ss", "0.8", "-i", str(hero_clips[0]), "-frames:v", "1",
+                    "-vf", "scale=1360:765:flags=lanczos,crop=1280:720", "-q:v", "3",
                     str(out / "hero_poster.jpg")], check=True)
-    # 4 lightweight interactive combat-domain loops (2x seamless loop, ~5-8s each, muted 720p30)
+    # 6 lightweight interactive combat-domain loops (2x seamless loop, muted 720p30)
     for stem, src_name in DOMAIN_LOOPS:
         src = MEDIA / "store_gifs" / src_name
         subprocess.run([str(FF), "-v", "error", "-y", "-stream_loop", "1", "-i", str(src),
@@ -294,11 +299,14 @@ def video():
 
 
 if __name__ == "__main__":
-    images()
-    if not (SITE / "assets/css/fonts.css").exists() or "--fonts" in sys.argv:
-        fonts()
-    if "--legal" in sys.argv or not (SITE / "tools/legal_fragments.json").exists():
-        legal()
-    presskit()
-    if "--video" in sys.argv:
-        video()
+    if "--loops" in sys.argv:
+        video(loops_only=True)
+    else:
+        images()
+        if not (SITE / "assets/css/fonts.css").exists() or "--fonts" in sys.argv:
+            fonts()
+        if "--legal" in sys.argv or not (SITE / "tools/legal_fragments.json").exists():
+            legal()
+        presskit()
+        if "--video" in sys.argv:
+            video()

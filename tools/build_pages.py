@@ -242,6 +242,7 @@ def sale_ribbon():
   <div class="sale-inner">
     <span class="sale-badge" data-sale-badge>WINTER SALE · 75% OFF</span>
     <span class="sale-text" data-sale-text>Save 75% on Steam Early Access through Jan 4 — Build 6.6.11 live on Windows &amp; Native Linux</span>
+    <span class="sale-timer" data-countdown aria-label="Sale countdown"></span>
     <a class="sale-link" data-steam="sale-banner" data-sale-link href="{STEAM}">Get on Steam · 75% Off</a>
   </div>
 </div>"""
@@ -312,7 +313,7 @@ def footer(root):
 </footer>"""
 
 
-def overlays(root, trailer=True, lightbox=False):
+def overlays(root, trailer=True, lightbox=False, show_sticky=True):
     out = [f"""<div class="consent" id="consent" role="dialog" aria-live="polite" aria-label="Measurement choice">
   <h4>Measurement</h4>
   <p>May we use the Reddit Pixel to measure which Reddit ads bring visitors here? Nothing else tracks you on this site. <a href="{root}legal/site-privacy/">Details</a></p>
@@ -324,6 +325,11 @@ def overlays(root, trailer=True, lightbox=False):
   <div class="console-out" role="log" aria-live="polite"></div>
   <div class="console-in"><span>&gt;</span><input type="text" aria-label="Command" autocomplete="off" spellcheck="false" placeholder="type help"></div>
 </div></dialog>"""]
+    if show_sticky:
+        out.append(f"""<div class="sticky-cta" id="sticky-cta" role="region" aria-label="Quick deploy bar">
+  <div class="sc-meta"><span class="sc-brand">ORDNIX</span><span class="sc-price" data-sale-block><s data-price-regular>$24.99</s><strong data-price-sale>$6.24</strong></span><span class="sale-timer" data-countdown></span></div>
+  <a class="btn btn-primary btn-sm" data-steam="sticky-cta" href="{STEAM}">{I['play']}<span data-sale-cta>Play on Steam</span></a>
+</div>""")
     if trailer:
         out.append("""<dialog class="modal-video" id="trailer-dialog" aria-label="Trailer"><button class="close-btn" type="button" aria-label="Close">×</button>
   <div class="player"><div class="tabs" style="padding:12px 64px 0 12px" role="tablist"><button class="tab" type="button" role="tab" data-tab="1">Trailer 01 · Theater &amp; FP</button><button class="tab" type="button" role="tab" data-tab="2">Trailer 02 · Fleet &amp; Downtown</button></div>
@@ -337,10 +343,11 @@ def overlays(root, trailer=True, lightbox=False):
 
 def page(path, title, desc, active, body, depth, noindex=False, trailer=True, lightbox=False, extra_head="", body_class=""):
     root = "../" * depth
+    show_sticky = active not in ("legal", "")
     doc = (head(title, desc, path, root, noindex, extra_head) +
            f'\n<body class="{body_class}" data-page="{active}" data-root="{root}">\n' +
            header(root, active) + f'\n<main id="main">\n{body}\n</main>\n' + footer(root) + "\n" +
-           overlays(root, trailer, lightbox) +
+           overlays(root, trailer, lightbox, show_sticky=show_sticky) +
            f'\n<script src="{root}assets/js/config.js"></script>\n<script src="{root}assets/js/site.js" defer></script>\n</body>\n</html>\n')
     doc = doc.replace("{root}", root)
     assert "{" + "root}" not in doc
@@ -355,9 +362,18 @@ def bg(img, grad="linear-gradient(180deg,rgba(5,8,10,.55),rgba(5,8,10,.92))"):
     return f"background-image:{grad},url('{{root}}{img}')"
 
 
+SHOT_CATS = {
+    "shot01": "urban", "shot02": "command", "shot03": "air", "shot04": "air",
+    "shot05": "air", "shot06": "urban", "shot07": "armor", "shot08": "armor",
+    "shot09": "urban", "shot10": "armor", "shot11": "naval", "shot12": "command",
+    "shot13": "naval", "shot14": "naval", "shot15": "naval", "shot16": "command",
+}
+
+
 def shot_btn(sid, num=True):
     s = SHOT[sid]
-    return (f'<button class="shot" type="button" data-full="{{root}}assets/img/shots/{sid}.webp" data-jpg="{{root}}assets/img/shots/{sid}.jpg" '
+    cat = SHOT_CATS.get(sid, "command")
+    return (f'<button class="shot" type="button" data-cat="{cat}" data-full="{{root}}assets/img/shots/{sid}.webp" data-jpg="{{root}}assets/img/shots/{sid}.jpg" '
             f'data-cap="{esc(s["caption"])}" aria-label="View screenshot: {esc(s["caption"])}"><img src="{{root}}assets/img/shots/{sid}_thumb.webp" '
             f'alt="" width="640" height="360" loading="lazy">' + (f'<span class="num">{sid[-2:]}</span>' if num else "") + "</button>")
 
@@ -402,46 +418,190 @@ def ticker():
     return f'<div class="ticker" aria-hidden="true"><div class="ticker-track">{row}{row}</div></div>'
 
 
+def price_pill():
+    return """<div class="price-pill" data-sale-block>
+  <span class="pp-badge" data-sale-badge>WINTER SALE · 75% OFF</span>
+  <s data-price-regular>$24.99</s>
+  <strong data-price-sale>$6.24</strong>
+  <span class="pp-usd">USD · STEAM</span>
+  <span class="sale-timer" data-countdown aria-label="Time remaining"></span>
+</div>"""
+
+
 def domain_deck():
     return """<div class="domain-deck reveal" data-domain-deck>
   <div class="domain-tabs" role="tablist" aria-label="Combat domains">
-    <button class="domain-tab" type="button" role="tab" data-domain="rts" aria-selected="true"><span class="dt-num">01 // TAKEOVER</span><b>RTS ↔ First-Person</b></button>
-    <button class="domain-tab" type="button" role="tab" data-domain="downtown" aria-selected="false"><span class="dt-num">02 // URBAN</span><b>Multi-Storey Downtown</b></button>
-    <button class="domain-tab" type="button" role="tab" data-domain="air" aria-selected="false"><span class="dt-num">03 // AIR &amp; EW</span><b>Air Power &amp; Stealth</b></button>
-    <button class="domain-tab" type="button" role="tab" data-domain="naval" aria-selected="false"><span class="dt-num">04 // SEA</span><b>Fleets &amp; Submarines</b></button>
+    <button class="domain-tab" type="button" role="tab" data-domain="rts" aria-selected="true"><span class="dt-num">01 // TAKEOVER</span><b>RTS ↔ FP</b></button>
+    <button class="domain-tab" type="button" role="tab" data-domain="downtown" aria-selected="false"><span class="dt-num">02 // URBAN</span><b>Downtown CQB</b></button>
+    <button class="domain-tab" type="button" role="tab" data-domain="armor" aria-selected="false"><span class="dt-num">03 // GROUND</span><b>Armor &amp; FLIR</b></button>
+    <button class="domain-tab" type="button" role="tab" data-domain="air" aria-selected="false"><span class="dt-num">04 // AIR</span><b>F-35 &amp; Stealth</b></button>
+    <button class="domain-tab" type="button" role="tab" data-domain="nuke" aria-selected="false"><span class="dt-num">05 // STRATEGIC</span><b>Tactical Nuke</b></button>
+    <button class="domain-tab" type="button" role="tab" data-domain="naval" aria-selected="false"><span class="dt-num">06 // SEA</span><b>Fleets &amp; Subs</b></button>
   </div>
   <div class="domain-stage">
     <div class="domain-video">
       <video autoplay muted loop playsinline preload="metadata" poster="{root}assets/video/loops/loop_rts_fp_poster.jpg" aria-label="In-engine combat preview"></video>
       <span class="hud-tag" data-domain-tag>RTS ↔ FIRST-PERSON</span>
+      <div class="domain-telemetry">
+        <span>KEY <b data-d-key>[I] TAKEOVER</b></span>
+        <span>OPTICS <b data-d-optics>NATO / 1ST-PERSON</b></span>
+        <span>SCOPE <b data-d-scale>1V1 → 100V100</b></span>
+      </div>
     </div>
     <div class="domain-info">
       <span class="kicker" data-domain-kicker>Instant direct control</span>
       <h3 data-domain-title>Command the front. Then pull the trigger yourself.</h3>
-      <p data-domain-desc>Zoom smoothly from NATO theater command over 100v100 formations straight into the turret, cockpit, goggles, or periscope of any individual unit — with zero loading screen.</p>
+      <p data-domain-desc>Zoom smoothly from NATO APP-6 theater command over 100v100 formations straight into the turret, cockpit, goggles, or periscope of any individual unit — with zero loading screen.</p>
       <div class="domain-pills" data-domain-pills><span>Tanks &amp; IFVs</span><span>Infantry CQB</span><span>Apaches &amp; Jets</span><span>FPV Drones</span><span>Subs &amp; Ships</span></div>
     </div>
   </div>
 </div>"""
 
 
-def armoury_block():
-    return f"""<div class="split">
-  <div class="reveal"><span class="kicker">Build 6.6.11 · Live now</span><h2>The 3D Armoury &amp; Dynamic Theaters</h2>
-    <p class="lead">Customize 21 complete hero vehicle classes across 8 nations on a poured satin-epoxy hangar turntable — then deploy them into 9 Dynamic World Theaters scaling smoothly from 1v1 to 100v100.</p>
-    <ul class="bullets">
-      <li><b>6,400+ deterministic upgrades</b> across 10 subsystems (RWS turrets, ERA, Trophy APS, CITV thermals, SATCOM, EW masts, missile pods).</li>
-      <li><b>768 finishes &amp; skins</b> including Carbon-Gold bevel armor with dark untouched tracks, wheels, and running gear.</li>
-      <li><b>Separate economies:</b> <code>SK-CR</code> (Skirmish) and <code>MP-CR</code> (Multiplayer Beta) stay strictly isolated.</li>
-    </ul>
-    <div class="cta-row"><a class="btn" data-link="steam-news" href="{STEAM_NEWS}">Read Build 6.6.11 Notes</a><a class="btn btn-primary" data-steam="armoury" href="{STEAM}">{I['play']}<span data-sale-cta>Play on Steam</span></a></div></div>
-  {frame("shot07", "Build 6.6.11 · Ultra")}
+def bento_grid():
+    cards = [
+        ("span-7", "shot08", "01 // INSTANT TAKEOVER", "Command the theater — press [I] to fight yourself",
+         "Jump straight from NATO command view into any tank turret, rifle sight, Apache cockpit, FPV drone headset, or submarine periscope with zero loading screen."),
+        ("span-5", "shot01", "02 // MULTI-STOREY URBAN", "Downtown skyscraper warfare",
+         "Breach sunlit high-rise canyons, fight around HESCO bunkers, dragon's teeth, and tank traps across clear armor lanes."),
+        ("span-5", "shot07", "03 // BALLISTICS & FLIR", "Exact armor plates, ERA & wet PBR storms",
+         "Commander, Gunner & Loader seats with laser rangefinder, APFSDS/HE, Trophy APS, and White-Hot / Black-Hot thermal optics."),
+        ("span-7", "shot05", "04 // SIX GENERATIONS OF AIR", "F-35 stealth, volumetric clouds & Apaches",
+         "Real aerodynamic banking through 3D volumetric clouds and live radar SAM networks — bombs separate off bays and rails on camera."),
+        ("span-4", "shot03", "05 // STRATEGIC TIER", "Tactical nukes with real counterplay",
+         "Both sides receive the launch warning: scatter armor, intercept the bomber, or sever the command link to scrub impact."),
+        ("span-4", "shot10", "06 // DRONE & EW DUEL", "FPV & fiber-optic strike drones",
+         "Radio jammers cut wireless drones mid-flight; wired fiber-optic drones ride straight through EW bubbles."),
+        ("span-4", "shot11", "07 // CONTESTED SEAS", "Carriers, destroyers & submarines",
+         "Launch jets off carrier decks, ride dynamic swells, and fire torpedoes from periscope depth while holding the sea-lane uplink."),
+        ("span-6", "shot16", "08 // 9 DYNAMIC THEATERS", "1v1 duels to 100v100 total war",
+         "Single-size dynamic theaters scaling cleanly across 8 nations, 21 hero vehicle classes, and full Battle Archive replays."),
+        ("span-6", "shot12", "09 // DETERMINISTIC ENGINE", "Rust + Bevy · Windows & native Linux",
+         "Fixed-point integer simulation with zero dice rolls — identical lockstep hashes across Windows and native Linux cross-play."),
+    ]
+    return '<div class="bento">' + "".join(
+        f'<article class="bento-card {sp} reveal"><img class="bento-bg" src="{{root}}assets/img/shots/{sid}.jpg" alt="{esc(t)}" width="1920" height="1080" loading="lazy">'
+        f'<span class="bento-tag">{tag}</span><h3>{esc(t)}</h3><p>{esc(d)}</p></article>'
+        for sp, sid, tag, t, d in cards
+    ) + '</div>'
+
+
+def scale_sim():
+    return """<div class="scale-sim reveal" data-scale-sim>
+  <div class="scale-tabs" role="tablist" aria-label="Battle scale">
+    <button class="scale-tab" type="button" role="tab" data-scale="1v1" aria-selected="false"><span class="st-k">TACTICAL</span><b>1v1 Duel</b></button>
+    <button class="scale-tab" type="button" role="tab" data-scale="10v10" aria-selected="false"><span class="st-k">COMBINED ARMS</span><b>10v10 Skirmish</b></button>
+    <button class="scale-tab" type="button" role="tab" data-scale="30v30" aria-selected="false"><span class="st-k">OPERATIONAL</span><b>30v30 Front</b></button>
+    <button class="scale-tab" type="button" role="tab" data-scale="100v100" aria-selected="true"><span class="st-k">TOTAL WAR</span><b>100v100 Theater</b></button>
+  </div>
+  <div class="scale-stage">
+    <div class="scale-img">
+      <img src="{root}assets/img/shots/shot16.jpg" alt="ORDNIX battle scale preview" width="1920" height="1080" loading="lazy">
+      <span class="hud-tag" data-scale-badge>100v100 TOTAL WAR</span>
+    </div>
+    <div class="scale-info">
+      <span class="kicker" style="margin-bottom:2px">9 Dynamic World Theaters</span>
+      <h3 data-scale-title>Theater-scale World War 3</h3>
+      <p data-scale-desc>Nine Dynamic World Theaters built on deterministic fixed-point Rust + Bevy simulation — zoom out for NATO map command or dive straight into one rifleman.</p>
+      <div class="scale-metrics" data-scale-metrics>
+        <div class="scale-metric"><span>Commanders</span><b>200 Active</b></div>
+        <div class="scale-metric"><span>Domains</span><b>All-Domain</b></div>
+        <div class="scale-metric"><span>Theater</span><b>Full Dynamic</b></div>
+        <div class="scale-metric"><span>Tempo</span><b>Total war</b></div>
+      </div>
+    </div>
+  </div>
+</div>"""
+
+
+def armoury_deck():
+    return f"""<div class="armoury-deck reveal" data-armoury-deck>
+  <div class="armoury-tabs" role="tablist" aria-label="Armoury subsystems">
+    <button class="armoury-tab" type="button" role="tab" data-armoury-tab="turret" aria-selected="true">Turrets &amp; RWS</button>
+    <button class="armoury-tab" type="button" role="tab" data-armoury-tab="armor" aria-selected="false">Armor &amp; APS</button>
+    <button class="armoury-tab" type="button" role="tab" data-armoury-tab="optics" aria-selected="false">Optics &amp; FLIR</button>
+    <button class="armoury-tab" type="button" role="tab" data-armoury-tab="ew" aria-selected="false">EW &amp; SATCOM</button>
+    <button class="armoury-tab" type="button" role="tab" data-armoury-tab="skins" aria-selected="false">768 Finishes</button>
+  </div>
+  <div class="armoury-stage">
+    <div class="armoury-info">
+      <span class="kicker" style="margin-bottom:2px">Build 6.6.11 · Live 3D Hangar Deck</span>
+      <h3 data-armoury-title>Stabilized turrets, RWS &amp; missile pods</h3>
+      <p data-armoury-desc>Equip remote weapon stations, coaxial upgrades, dual-mode ATGM pods, and main gun enhancements across 21 articulated hero vehicle classes.</p>
+      <div class="armoury-chips" data-armoury-chips><span>RWS Turrets</span><span>ATGM Pods</span><span>Stabilized Mounts</span><span>SK-CR / MP-CR</span></div>
+      <div class="cta-row" style="margin-top:12px"><a class="btn btn-sm" data-link="steam-news" href="{STEAM_NEWS}">Build 6.6.11 Notes</a><a class="btn btn-sm btn-primary" data-steam="armoury" href="{STEAM}">{I['play']}<span data-sale-cta>Play on Steam</span></a></div>
+    </div>
+    <div class="armoury-visual">
+      <img src="{{root}}assets/img/shots/shot08.jpg" alt="3D Armoury preview" width="1920" height="1080" loading="lazy">
+      <span class="hud-tag" data-armoury-tag>FIREPOWER // RWS &amp; TURRETS</span>
+    </div>
+  </div>
 </div>
 <div class="armoury-stats reveal">
   <div class="armoury-stat"><b>6,400+</b><span>Hardware upgrades</span></div>
   <div class="armoury-stat"><b>768</b><span>Skins &amp; finishes</span></div>
   <div class="armoury-stat"><b>21</b><span>Hero vehicle classes</span></div>
   <div class="armoury-stat"><b>9</b><span>Dynamic World Theaters</span></div>
+</div>"""
+
+
+def nation_deck():
+    short = {"US": "USA", "UK": "U.K.", "CA": "Canada", "TR": "Turkey", "RU": "Russia", "CN": "China", "KR": "S. Korea", "KP": "N. Korea"}
+    tabs = "".join(
+        f'<button class="nation-tab" type="button" role="tab" data-nation-btn="{c}" aria-selected="{"true" if c == "US" else "false"}">'
+        f'<b>{c}</b><span>{esc(short.get(c, n))}</span></button>'
+        for c, n, _ in NATIONS
+    )
+    return f"""<div class="nation-deck reveal" data-nation-deck>
+  <div class="nation-tabs" role="tablist" aria-label="Playable nations">{tabs}</div>
+  <div class="nation-dossier">
+    <div class="nation-watermark" data-nation-wm aria-hidden="true">US</div>
+    <div class="nation-main">
+      <span class="kicker" data-nation-role style="margin-bottom:6px">All-Domain Expeditionary</span>
+      <h3 data-nation-name>United States</h3>
+      <p data-nation-desc>Balanced combined-arms powerhouse pairing networked Abrams armor, dominant 5th-gen stealth air wings, AH-64E Apaches, and Ford-class carrier strike groups.</p>
+      <div class="nation-units" data-nation-units><span>M1A2 Abrams SEP v3</span><span>M2A4 Bradley</span><span>M109A7 Paladin</span><span>F-35 / F-16C</span><span>AH-64E Apache</span></div>
+    </div>
+    <div class="nation-bars" data-nation-bars>
+      <div class="cap-row"><div class="cap-head"><span>Armor</span><b>92</b></div><div class="cap-bar"><i style="width:92%"></i></div></div>
+      <div class="cap-row"><div class="cap-head"><span>Air Power</span><b>98</b></div><div class="cap-bar"><i style="width:98%"></i></div></div>
+      <div class="cap-row"><div class="cap-head"><span>Artillery</span><b>86</b></div><div class="cap-bar"><i style="width:86%"></i></div></div>
+      <div class="cap-row"><div class="cap-head"><span>Naval &amp; Subs</span><b>96</b></div><div class="cap-bar"><i style="width:96%"></i></div></div>
+      <div class="cap-row"><div class="cap-head"><span>Drones &amp; EW</span><b>90</b></div><div class="cap-bar"><i style="width:90%"></i></div></div>
+    </div>
+  </div>
+</div>"""
+
+
+def velocity_timeline():
+    return """<div class="timeline reveal">
+  <article class="tl-card">
+    <div class="tl-head"><span>Build 6.6.3</span><span>Shipped</span></div>
+    <h3>Far-view FPS roughly doubled</h3>
+    <ul>
+      <li>Massive rendering optimization across full 100v100 vistas.</li>
+      <li>Eliminated third-party Windows overlay/handle-check crashes.</li>
+      <li>Lock-free guard-page handling for rock-solid launches.</li>
+    </ul>
+  </article>
+  <article class="tl-card">
+    <div class="tl-head"><span>Builds 6.6.4 – 6.6.6</span><span>Shipped</span></div>
+    <h3>Zero stalls &amp; cross-OS parity</h3>
+    <ul>
+      <li>Removed blocking main-thread pauses during intense combat.</li>
+      <li>Deferred Vulkan pipeline cache writes out of firefights.</li>
+      <li>Redesigned Multiplayer Hub across 6 global relay regions.</li>
+    </ul>
+  </article>
+  <article class="tl-card live">
+    <div class="tl-head"><span>Build 6.6.11</span><span>Live Now</span></div>
+    <h3>3D Armoury &amp; 9 Dynamic Theaters</h3>
+    <ul>
+      <li>6,400+ deterministic upgrades &amp; 768 Carbon-Gold skins.</li>
+      <li>21 articulated hero vehicle classes across 8 nations.</li>
+      <li>Windows &amp; Native Linux cross-play Multiplayer Beta live.</li>
+    </ul>
+  </article>
 </div>"""
 
 
@@ -483,7 +643,7 @@ def tiers_row():
 
 # ------------------------------------------------------------------ pages
 def home():
-    strip = "".join(shot_btn(s) for s in ("shot01", "shot06", "shot08", "shot09", "shot10", "shot16"))
+    strip = "".join(shot_btn(s) for s in ("shot01", "shot05", "shot06", "shot08", "shot11", "shot16"))
     ld = json.dumps({"@context": "https://schema.org", "@type": "VideoGame", "name": "ORDNIX", "url": DOMAIN + "/",
                      "description": "Command World War 3 at theater scale (1v1 to 100v100), then jump straight into first-person direct control of any tank, jet, Apache, FPV drone, ship, submarine, or soldier.",
                      "genre": ["Real-time strategy", "Wargame", "First-person shooter"], "gamePlatform": "PC",
@@ -508,68 +668,72 @@ def home():
     <div class="row">Front <b>1v1 → 100v100 + FP</b></div>
   </div>
   <div class="wrap hero-content">
-    <span class="kicker">Theater RTS + First-Person Direct Control</span>
-    <h1><img class="hero-logo" src="{{root}}assets/img/brand/ordnix_lockup_1400.webp" alt="ORDNIX" width="620" height="237"></h1>
-    <p class="tagline">Command World War 3. <em>Jump into any unit.</em></p>
-    <p class="lead">Run 1v1 duels up to 100v100 combined-arms battles from NATO map view — then drop straight into any tank turret, infantry squad, Apache, fighter jet, FPV drone, ship, or submarine. Built on deterministic Rust + Bevy for Windows &amp; native Linux.</p>
-    <div class="cta-row"><a class="btn btn-primary btn-lg" data-steam="hero" href="{STEAM}">{I['play']}<span data-sale-cta>Play on Steam</span></a>
-      <button class="btn btn-lg" type="button" data-trailer="1">{I['play']}<span>Watch Trailer</span></button>
-      <a class="btn btn-lg" data-link="discord" href="{DISCORD}" hidden>{I['discord']}<span>Join Discord</span></a>
-      <span class="chip" data-sale-chip><span class="dot amber"></span>75% Off Winter Sale · Until Jan 4</span></div>
+    <div class="hero-grid">
+      <div>
+        <span class="kicker">Theater RTS + First-Person Direct Control</span>
+        <h1><img class="hero-logo" src="{{root}}assets/img/brand/ordnix_lockup_1400.webp" alt="ORDNIX" width="620" height="237"></h1>
+        <p class="tagline">Command World War 3. <em>Jump into any unit.</em></p>
+        <p class="lead">Run 1v1 duels up to 100v100 combined-arms battles from NATO map view — then drop straight into any tank turret, infantry squad, Apache, fighter jet, FPV drone, ship, or submarine.</p>
+        {price_pill()}
+        <div class="cta-row"><a class="btn btn-primary btn-lg" data-steam="hero" href="{STEAM}">{I['play']}<span data-sale-cta>Play on Steam</span></a>
+          <button class="btn btn-lg" type="button" data-trailer="1">{I['play']}<span>Watch Trailer</span></button>
+          <a class="btn btn-lg" data-link="discord" href="{DISCORD}" hidden>{I['discord']}<span>Join Discord</span></a></div>
+      </div>
+      <button class="hero-card" type="button" data-trailer="1" aria-label="Watch Trailer 01">
+        <div class="hero-card-media">
+          <img src="{{root}}assets/video/ordnix_trailer1_poster.jpg" alt="ORDNIX Trailer 01 preview" width="1280" height="720">
+          <span class="hud-tag">IN-ENGINE 8K MASTER</span>
+          <span class="play-badge" aria-hidden="true">{I['play']}</span>
+        </div>
+        <div class="hero-card-body">
+          <div class="hero-card-title"><span>Watch Trailer 01 · Theater &amp; FP</span><span>0:46</span></div>
+          <div class="hero-card-meta"><span>Build 6.6.11</span><span>Win + Native Linux</span><span>1v1 → 100v100</span></div>
+        </div>
+      </button>
+    </div>
   </div>
   <div class="scroll-cue" aria-hidden="true">SCROLL<i></i></div>
 </section>
 {ticker()}
 <section class="section" id="showcase"><div class="wrap">
-  {section_head("Live in-engine showcase", "Command ↔ Direct Control", "Switch domains below to see how ORDNIX fights across land, multi-storey cities, air, and sea.")}
+  {section_head("Live in-engine showcase", "Command ↔ Direct Control", "Pick any combat domain below to watch real in-engine loops across land, urban canyons, storms, stealth air, nuclear release, and sea.")}
   {domain_deck()}
-  <div class="stats reveal" style="margin-top:42px"><div class="stat"><b>8</b><span>Nations</span></div><div class="stat"><b>21</b><span>Hero vehicle classes</span></div><div class="stat"><b>100v100</b><span>Largest battles</span></div><div class="stat"><b>9</b><span>Dynamic World Theaters</span></div></div>
+  <div class="stats reveal" style="margin-top:38px"><div class="stat"><b>8</b><span>Nations</span></div><div class="stat"><b>21</b><span>Hero vehicle classes</span></div><div class="stat"><b>100v100</b><span>Largest battles</span></div><div class="stat"><b>9</b><span>Dynamic World Theaters</span></div></div>
 </div></section>
 <div class="divider"></div>
 <section class="section" id="features"><div class="wrap">
-  {section_head("Capabilities", "Every arm of a modern war", "Land, urban canyons, air, drones, sea, and the live 3D Armoury — simulated on one deterministic front.")}
-  <div class="grid g4">{features_grid()}</div>
+  {section_head("All-domain warfare", "Every arm of a modern war", "Nine pillars fused into one deterministic fixed-point Rust + Bevy simulation — every frame below captured directly in-engine.")}
+  {bento_grid()}
 </div></section>
-<section class="section tight" id="armoury"><div class="wrap">
-  {armoury_block()}
+<section class="section tight" id="scale"><div class="wrap">
+  {section_head("Battle scale explorer", "From 1v1 duels to 100v100 wars", "Click any scale tier to see how the same deterministic front expands across 9 Dynamic World Theaters.")}
+  {scale_sim()}
+</div></section>
+<section class="section" id="armoury"><div class="wrap">
+  {section_head("Build 6.6.11 // Live hangar", "The 3D Armoury", "Inspect the five core upgrade pillars powering 6,400+ deterministic parts and 768 finishes on a live satin-epoxy turntable.")}
+  {armoury_deck()}
 </div></section>
 <div class="divider"></div>
+<section class="section" id="nations"><div class="wrap">
+  {section_head("Order of battle", "Eight nations, real doctrine", "Select any nation to inspect its verified doctrinal profile, signature units, and real roster gaps.")}
+  {nation_deck()}
+</div></section>
 <section class="section tight" id="media"><div class="wrap">
-  {section_head("Intel // Media", "See it for yourself", "Every trailer and screenshot below is 8K-mastered real in-engine gameplay.")}
+  {section_head("Intel // Media", "Watch both Dec 2026 trailers", "1080p60 real in-engine gameplay mastered from 8K captures — zero paint-overs, zero CGI.")}
   <div class="grid g2">{trailer_card(1, "Trailer 01 · Theater & FP · 0:46", T1_CAP)}{trailer_card(2, "Trailer 02 · Fleet & Downtown · 0:39", T2_CAP)}</div>
   <div class="gallery small" style="margin-top:14px">{strip}</div>
-  <div class="cta-row" style="margin-top:22px"><a class="btn" href="{{root}}media/">All 16 screenshots</a><a class="btn" href="{{root}}press/">Press &amp; creator kit</a></div>
+  <div class="cta-row" style="margin-top:22px"><a class="btn" href="{{root}}media/">Filter all 16 screenshots</a><a class="btn" href="{{root}}press/">Press &amp; creator kit</a></div>
 </div></section>
-<section class="section" id="nations"><div class="wrap">
-  {section_head("Order of battle", "Eight nations, real doctrine", "Real rosters with real doctrinal gaps, plus 21 rebuilt articulated hero vehicle classes.")}
-  <div class="nations">{nations_grid()}</div>
-</div></section>
-<section class="section tight" id="modes"><div class="wrap">
+<div class="divider"></div>
+<section class="section" id="modes"><div class="wrap">
   {section_head("Operations", "Live now vs. locked during Beta", "Transparent status on every mode in Build 6.6.11.")}
   <div class="grid g3">{modes_grid()}</div>
+  <div class="note reveal" style="margin-top:22px"><b>Ranked 6v6 Roadmap:</b> Seven tiers (IRON to WARLORD), eight-week seasons, deterministic hash arbitration, and Windows platform security checks unlock once Multiplayer Beta completes. <a href="{{root}}game/#ranked">Full Ranked roadmap</a> · <a href="{{root}}support/#eligibility">Check PC eligibility</a>.</div>
 </div></section>
-<section class="section" id="ranked"><div class="wrap">
-  <div class="split"><div class="reveal"><span class="kicker">Competitive roadmap</span><h2>Ranked 6v6: locked during Beta</h2>
-    <p class="lead">Online Multiplayer Beta is live across a 6-region global relay mesh with Windows &amp; native Linux cross-play. Ranked 6v6 unlocks once Beta testing completes.</p>
-    <ul class="bullets"><li><b>Deterministic lockstep:</b> full simulation-state hashes compared across clients — desyncs void the match instead of moving rating.</li><li><b>No empty chairs:</b> disconnected seats hand over to an AI regent at rank, and RECONNECT hands them straight back.</li><li><b>Eight-week seasons:</b> your peak and earned Armoury cosmetics survive every roll.</li></ul>
-    <div class="cta-row"><a class="btn" href="{{root}}game/#ranked">Ranked roadmap</a><a class="btn" href="{{root}}support/#eligibility">Check PC eligibility</a></div></div>
-    {frame("shot16", "100v100 Dynamic Theater")}</div>
-  <div style="margin-top:44px">{tiers_row()}</div>
-  <p class="mono tiers-note">SEVEN TIERS ON PUBLISHED MMR FLOORS · EIGHT-WEEK SEASONS</p>
-</div></section>
-<section class="section tight"><div class="wrap">
-  <div class="grid g3">
-    <article class="panel reveal"><div class="icon">{I['net']}</div><h3>6-region relay mesh</h3><p>Ping-based routing across US, Europe, SE Asia, India, and Australia — Windows and native Linux players fight in the same matches.</p></article>
-    <article class="panel reveal"><div class="icon">{I['shield']}</div><h3>Deterministic Rust + Bevy</h3><p>Fixed-point math with zero dice rolls. Only orders cross the wire — never positions, health, or outcomes.</p></article>
-    <article class="panel reveal"><div class="icon">{I['replay']}</div><h3>A replay is the match</h3><p>Replays store the orders and re-simulate the whole battle shell for shell, at up to x1000, from either side's fog.</p></article>
-  </div>
-</div></section>
-<section class="section" id="early-access"><div class="wrap">
-  <div class="split flip">{frame("shot11", "Windows & Native Linux")}
-    <div class="reveal"><span class="kicker">Early Access, stated plainly</span><h2>Honest status. Rapid updates.</h2>
-      <p class="lead">Build 6.6.11 ships live Skirmish (1v1 to 100v100), instant first-person control, 9 Dynamic World Theaters, the 3D Armoury, and 6-region Win/Linux Multiplayer Beta — with frequent public patch notes tied to every Steam BuildID.</p>
-      <ul class="bullets"><li><b>Still ahead:</b> Ranked 6v6, Zombies, Fight Against AI Model, spoken tactical voice lines (0/357), and 7 infantry-only controller bindings.</li><li><b>Open AI disclosure:</b> full details on Steam and our <a href="{{root}}legal/third-party/">Third-party &amp; AI disclosure</a> page.</li></ul>
-      <div class="cta-row"><a class="btn btn-primary" data-steam="early-access" href="{STEAM}">{I['play']}<span data-sale-cta>Play on Steam</span></a><a class="btn" data-link="steam-news" href="{STEAM_NEWS}">Patch notes</a></div></div></div>
+<section class="section tight" id="updates"><div class="wrap">
+  {section_head("Rapid Early Access velocity", "Shipped in the Build 6.6 cycle", "Frequent public patch notes tied to every Steam BuildID across Windows and native Linux.")}
+  {velocity_timeline()}
+  <div class="cta-row" style="margin-top:24px"><a class="btn" data-link="steam-news" href="{STEAM_NEWS}">Read patch notes on Steam</a><a class="btn" href="{{root}}legal/third-party/">AI &amp; third-party disclosure</a></div>
 </div></section>
 <section class="section tight" id="requirements"><div class="wrap">
   {section_head("Hardware", "System requirements (Windows & Linux)")}
@@ -593,7 +757,7 @@ def game():
     <p class="prose">Built on a deterministic fixed-point <b>Rust + vendored Bevy</b> simulation, every shell, armor plate, optical sensor, radar signature, and radio link is calculated in real time. Solo players get <b>Skirmish</b> (1v1 to 100v100) and <b>Duel Practice</b>; online players get the live <b>6-region Multiplayer Beta</b> with Windows and native Linux cross-play.</p></div>
   {frame("shot08", "First-person direct control")}</div></div></section>
 <section class="section tight" id="features"><div class="wrap">{section_head("Capabilities", "Every arm of a modern war")}<div class="grid g4">{features_grid()}</div></div></section>
-<section class="section" id="armoury"><div class="wrap">{armoury_block()}</div></section>
+<section class="section" id="armoury"><div class="wrap">{section_head("Build 6.6.11 // Live hangar", "The 3D Armoury")}{armoury_deck()}</div></section>
 <section class="section" id="air"><div class="wrap"><div class="split flip">{frame("shot03", "Strategic tier")}
   <div class="reveal"><span class="kicker">Ordnance, not effects</span><h2>Air power &amp; nukes with counterplay</h2>
     <p class="lead">Airstrikes fly on real airframes off a six-generation ladder, through live SAM envelopes that shoot them down, payload and all.</p>
@@ -602,7 +766,7 @@ def game():
   {section_head("The naval war", "Fleets, submarines and carriers", "Carriers launch and recover jets, destroyers fight in dynamic swells, and submarines stalk surface fleets from periscope depth.")}
   <div class="grid g3">{frame("shot11", "Carrier dawn ops")}{frame("shot14", "Periscope torpedo")}{frame("shot13", "Destroyer swell")}</div>
 </div></section>
-<section class="section" id="nations"><div class="wrap">{section_head("Order of battle", "Eight nations, real doctrine", "Real rosters with real gaps, plus 21 complete hero vehicle classes.")}<div class="nations">{nations_grid()}</div></div></section>
+<section class="section" id="nations"><div class="wrap">{section_head("Order of battle", "Eight nations, real doctrine", "Real rosters with real gaps, plus 21 complete hero vehicle classes.")}{nation_deck()}</div></section>
 <section class="section tight" id="modes"><div class="wrap">{section_head("Operations", "Live now vs. locked during Beta")}<div class="grid g3">{modes_grid()}</div></div></section>
 <section class="section" id="ranked"><div class="wrap">
   {section_head("Ranked roadmap", "Locked while Multiplayer Beta runs", "When Ranked 6v6 unlocks, twelve human commanders compete on one deterministic Conquest ladder.")}
@@ -626,6 +790,11 @@ def game():
 
 def media():
     gal = "".join(shot_btn(s["id"]) for s in SHOTS)
+    filters = "".join(
+        f'<button class="chip" type="button" data-shot-filter="{k}" aria-pressed="{"true" if k == "all" else "false"}">{label}</button>'
+        for k, label in [("all", "All (16)"), ("urban", "Downtown & CQB"), ("armor", "Armor & Ground"),
+                         ("air", "Air & Nukes"), ("naval", "Naval & Subs"), ("command", "Theater Command")]
+    )
     body = f"""{page_hero("Media", "Media // Dec 2026 8K Masters", "Trailers & screenshots", "Every video and screenshot is real in-engine footage from ORDNIX, mastered from 8K captures.", "assets/img/shots/shot06.jpg")}
 <section class="section" id="trailers"><div class="wrap">
   {section_head("Trailers", "Watch the war")}
@@ -640,7 +809,8 @@ def media():
   </div>
 </div></section>
 <section class="section tight" id="screenshots"><div class="wrap">
-  {section_head("Screenshots", "16 frames across every domain", "Select any image to view it full size. Use arrow keys or swipe to navigate.")}
+  {section_head("Screenshots", "16 frames across every domain", "Filter by combat domain or select any frame to inspect full-size. Arrow keys and swipe navigate.")}
+  <div class="gallery-filters" role="group" aria-label="Filter screenshots">{filters}</div>
   <div class="gallery">{gal}</div>
   <div class="cta-row" style="margin-top:22px"><a class="btn btn-primary" href="{{root}}press/ordnix_presskit.zip" download>{I['dl']}<span>Download Press Kit (ZIP)</span></a><a class="btn" href="{{root}}press/">Press &amp; creator info</a></div>
 </div></section>
@@ -787,11 +957,15 @@ def play():
     <h1><img class="hero-logo" src="{{root}}assets/img/brand/ordnix_lockup_1400.webp" alt="ORDNIX" width="620" height="237"></h1>
     <p class="tagline">Command World War 3. <em>Jump into any unit.</em></p>
     <p class="lead">Command 1v1 duels to 100v100 combined-arms battles, then jump straight into any tank, jet, Apache, FPV drone, ship, submarine, or soldier. Build 6.6.11 live on Windows &amp; native Linux.</p>
+    {price_pill()}
     <div class="cta-row"><a class="btn btn-primary btn-lg" data-steam="landing-hero" href="{STEAM}">{I['play']}<span data-sale-cta>Play on Steam</span></a>
       <button class="btn btn-lg" type="button" data-trailer="1">{I['play']}<span>Watch Trailer</span></button></div>
     <p class="mono" style="margin-top:18px;color:var(--dim);font-size:.78rem;letter-spacing:.14em">BUILD 6.6.11 · STEAM EARLY ACCESS · WINDOWS &amp; NATIVE LINUX</p>
   </div>
 </section>
+<section class="section tight"><div class="wrap">
+  {domain_deck()}
+</div></section>
 <section class="section tight"><div class="wrap">
   <div class="proof">
     <article class="panel reveal"><div class="icon">{I['target']}</div><h3>Instant direct control</h3><p>Switch from theater command straight into any tank turret, rifle sight, Apache, jet, FPV drone, or submarine.</p></article>

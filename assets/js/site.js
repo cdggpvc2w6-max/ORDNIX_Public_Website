@@ -56,7 +56,7 @@
   });
   $$('a[data-link="steam-community"]').forEach((a) => { if (C.steamCommunityUrl) a.href = C.steamCommunityUrl; a.target = "_blank"; a.rel = "noopener"; });
 
-  // Toggleable seasonal sale ribbon & dynamic CTA labels
+  // Toggleable seasonal sale ribbon, live countdown, price anchors & dynamic CTA labels
   const sb = C.saleBanner || {};
   const saleBar = $("#sale-bar");
   if (sb.active && saleBar) {
@@ -68,9 +68,30 @@
     if (ctaEl && sb.cta) ctaEl.textContent = sb.cta;
     saleBar.hidden = false;
     if (sb.cta) $$("[data-sale-cta]").forEach((el) => { el.textContent = sb.cta; });
+    if (sb.regularPrice) $$("[data-price-regular]").forEach((el) => { el.textContent = sb.regularPrice; });
+    if (sb.salePrice) $$("[data-price-sale]").forEach((el) => { el.textContent = sb.salePrice; });
+    const timers = $$("[data-countdown]");
+    if (timers.length && sb.endIso) {
+      const endMs = Date.parse(sb.endIso);
+      const tickSale = () => {
+        const diff = endMs - Date.now();
+        let label = "ENDS SOON";
+        if (diff > 0) {
+          const d = Math.floor(diff / 86400000);
+          const h = Math.floor((diff % 86400000) / 3600000);
+          const m = Math.floor((diff % 3600000) / 60000);
+          const s = Math.floor((diff % 60000) / 1000);
+          label = d > 0 ? `${d}d ${String(h).padStart(2, "0")}h ${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`
+            : `${String(h).padStart(2, "0")}h ${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`;
+        }
+        timers.forEach((el) => { el.textContent = label; el.hidden = false; });
+      };
+      tickSale();
+      setInterval(tickSale, 1000);
+    }
   } else {
     if (saleBar) saleBar.hidden = true;
-    $$("[data-sale-chip]").forEach((el) => { el.hidden = true; });
+    $$("[data-sale-chip], [data-sale-block], [data-countdown]").forEach((el) => { el.hidden = true; });
   }
   $$("[data-support-email]").forEach((el) => {
     if (C.supportEmail) {
@@ -120,10 +141,16 @@
   /* ------------------------------------------------------------ header, dropdowns, mobile menu */
   const header = $(".site-header");
   const toTop = $(".to-top");
+  const stickyCta = $("#sticky-cta");
+  const siteFooter = $(".site-footer");
   const onScroll = () => {
     const y = window.scrollY;
     header?.classList.toggle("scrolled", y > 8);
     toTop?.classList.toggle("show", y > 900);
+    if (stickyCta) {
+      const footTop = siteFooter ? siteFooter.getBoundingClientRect().top : Infinity;
+      stickyCta.classList.toggle("show", y > 680 && footTop > window.innerHeight - 20);
+    }
   };
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
@@ -291,21 +318,27 @@
   $$("dialog .close-btn").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
   $$("dialog").forEach((d) => d.addEventListener("click", (e) => { if (e.target === d) d.close(); }));
 
-  /* ------------------------------------------------------------ screenshot lightbox */
+  /* ------------------------------------------------------------ screenshot lightbox + media category filters */
   const lb = $("#lightbox");
-  const shots = $$(".shot[data-full]");
-  if (lb && shots.length) {
+  const allShots = $$(".shot[data-full]");
+  let activeShots = allShots.slice();
+  if (lb && allShots.length) {
     const img = $("img", lb), cap = $("[data-cap]", lb), cnt = $("[data-count]", lb), dl = $("[data-dl]", lb);
     let idx = 0;
     const show = (i) => {
-      idx = (i + shots.length) % shots.length;
-      const s = shots[idx];
+      if (!activeShots.length) return;
+      idx = (i + activeShots.length) % activeShots.length;
+      const s = activeShots[idx];
       img.src = s.dataset.full; img.alt = s.dataset.cap || "";
       cap.textContent = s.dataset.cap || "";
-      cnt.textContent = String(idx + 1).padStart(2, "0") + " / " + String(shots.length).padStart(2, "0");
+      cnt.textContent = String(idx + 1).padStart(2, "0") + " / " + String(activeShots.length).padStart(2, "0");
       if (dl) dl.href = s.dataset.jpg || s.dataset.full;
     };
-    shots.forEach((s, i) => s.addEventListener("click", () => { show(i); lb.showModal(); }));
+    allShots.forEach((s) => s.addEventListener("click", () => {
+      activeShots = allShots.filter((x) => !x.hidden);
+      const pos = Math.max(0, activeShots.indexOf(s));
+      show(pos); lb.showModal();
+    }));
     $(".lb-prev", lb).addEventListener("click", () => show(idx - 1));
     $(".lb-next", lb).addEventListener("click", () => show(idx + 1));
     lb.addEventListener("keydown", (e) => {
@@ -321,38 +354,66 @@
       x0 = null;
     });
   }
+  const shotFilters = $$("[data-shot-filter]");
+  if (shotFilters.length && allShots.length) {
+    shotFilters.forEach((btn) => btn.addEventListener("click", () => {
+      const cat = btn.dataset.shotFilter;
+      shotFilters.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      allShots.forEach((s) => { s.hidden = cat !== "all" && s.dataset.cat !== cat; });
+      activeShots = allShots.filter((x) => !x.hidden);
+    }));
+  }
 
-  /* ------------------------------------------------------------ interactive combat-domain deck */
+  /* ------------------------------------------------------------ interactive combat-domain deck (6 domains) */
   const deck = $("[data-domain-deck]");
   if (deck) {
     const DOMAINS = {
       rts: {
         src: "loop_rts_fp.mp4", poster: "loop_rts_fp_poster.jpg", tag: "RTS ↔ FIRST-PERSON",
         kicker: "Instant direct control", title: "Command the front. Then pull the trigger yourself.",
-        desc: "Zoom smoothly from NATO theater command over 100v100 formations straight into the turret, cockpit, goggles, or periscope of any individual unit — with zero loading screen.",
+        desc: "Zoom smoothly from NATO APP-6 theater command over 100v100 formations straight into the turret, cockpit, goggles, or periscope of any individual unit — with zero loading screen.",
         pills: ["Tanks & IFVs", "Infantry CQB", "Apaches & Jets", "FPV Drones", "Subs & Ships"],
+        hotkey: "[I] TAKEOVER", optics: "NATO / 1ST-PERSON", scale: "1V1 → 100V100",
       },
       downtown: {
-        src: "loop_downtown.mp4", poster: "loop_downtown_poster.jpg", tag: "MULTI-STOREY URBAN",
-        kicker: "Downtown warfare", title: "Fight through skyscrapers, streets and fortifications.",
-        desc: "Multi-storey urban districts with mid-block cover, HESCO bunkers, dragon's teeth, tank traps, and armor lanes that force real combined-arms clearing.",
-        pills: ["Multi-storey cover", "15 PBR fort props", "Urban canyons", "Dynamic trenches"],
+        src: "loop_downtown.mp4", poster: "loop_downtown_poster.jpg", tag: "MULTI-STOREY CQB",
+        kicker: "Downtown urban warfare", title: "Clear every floor alongside live armor columns.",
+        desc: "Fight block-by-block through sunlit high-rise skyscrapers, HESCO bunkers, dragon's teeth, tank traps, and clear armor lanes across dedicated urban theaters.",
+        pills: ["Enterable floors", "15 PBR fort props", "Urban canyons", "Glass & ballistics"],
+        hotkey: "[Q / E] LEAN", optics: "IRON / HOLO", scale: "3 URBAN MAPS",
+      },
+      armor: {
+        src: "loop_armor.mp4", poster: "loop_armor_poster.jpg", tag: "ARMOR & FLIR",
+        kicker: "Storm duels & ballistics", title: "Exact armor plates, ERA blocks & thermal optics.",
+        desc: "Switch between Commander, Gunner, and Loader with laser rangefinder, APFSDS/HE rounds, wet PBR rain reflections, active protection (APS), and White-Hot / Black-Hot FLIR.",
+        pills: ["APFSDS & HE", "FLIR White/Black", "ERA & Trophy APS", "Wet PBR storms"],
+        hotkey: "[T] THERMAL FLIR", optics: "CITV / FLIR", scale: "21 HERO CLASSES",
       },
       air: {
         src: "loop_air.mp4", poster: "loop_air_poster.jpg", tag: "AIR & STEALTH",
-        kicker: "Six generations of air power", title: "Real airframes, real physics, real air defense.",
-        desc: "Pilot AH-64E Apaches between skyscrapers or task 5th-gen F-35s and F-16C Block 70 Vipers through volumetric cloud decks and live SAM envelopes. Tactical nuclear release carries real counterplay.",
-        pills: ["AH-64E Apache", "F-35 / F-16C", "Volumetric clouds", "EW & counterplay"],
+        kicker: "Six generations of air power", title: "Real airframes flying through live SAM envelopes.",
+        desc: "Pilot F-35s, F-16C Block 70 Vipers, and AH-64E Apaches with aerodynamic banking, 3D volumetric clouds, manual ordnance selection, and defensive countermeasures.",
+        pills: ["F-35 / F-16C", "AH-64E Apache", "Volumetric clouds", "SAM counterplay"],
+        hotkey: "[F] FLARES", optics: "HUD / TADS", scale: "6 GEN LADDER",
+      },
+      nuke: {
+        src: "loop_nuke.mp4", poster: "loop_nuke_poster.jpg", tag: "TACTICAL NUKE",
+        kicker: "Escalation with counterplay", title: "Authorize a strike — and both sides get warned.",
+        desc: "Nuclear release isn't a cutscene button. Scatter armor, intercept the delivery bomber, or break the attacker's command link to scrub impact before permanent craters and EMP hit.",
+        pills: ["Launch warning", "Bomber intercept", "Link-scrub kill", "Permanent craters"],
+        hotkey: "HQ UPLINK", optics: "RADAR / WARN", scale: "STRATEGIC TIER",
       },
       naval: {
         src: "loop_naval.mp4", poster: "loop_naval_poster.jpg", tag: "NAVAL & SUBMARINES",
-        kicker: "Blue-water theater", title: "Carriers, destroyers and submarines on the same front.",
-        desc: "Launch jets off carrier catapults, track surface fleets in dynamic ocean swells, and fire torpedoes from periscope depth while the land war rages ashore.",
-        pills: ["Carrier ops", "Periscope torpedoes", "Fleet air defense", "Cross-domain war"],
+        kicker: "Contested seas", title: "Carriers, destroyers and subs on the same front.",
+        desc: "Launch jets off carrier decks, carve dynamic swells in guided-missile destroyers, and stalk surface fleets from submarine periscope depth while the land war rages ashore.",
+        pills: ["Carrier ops", "Periscope torpedoes", "Fleet air defense", "Sea-lane uplink"],
+        hotkey: "[P] PERISCOPE", optics: "SONAR / SCOPE", scale: "BLUE WATER",
       },
     };
     const v = $("video", deck), tag = $("[data-domain-tag]", deck), kicker = $("[data-domain-kicker]", deck);
     const title = $("[data-domain-title]", deck), desc = $("[data-domain-desc]", deck), pills = $("[data-domain-pills]", deck);
+    const tk = $("[data-d-key]", deck), to = $("[data-d-optics]", deck), ts = $("[data-d-scale]", deck);
     const selectDomain = (key, autoplay) => {
       const d = DOMAINS[key]; if (!d) return;
       $$("[data-domain]", deck).forEach((b) => b.setAttribute("aria-selected", String(b.dataset.domain === key)));
@@ -367,9 +428,134 @@
       if (title) title.textContent = d.title;
       if (desc) desc.textContent = d.desc;
       if (pills) pills.innerHTML = d.pills.map((p) => `<span>${p}</span>`).join("");
+      if (tk) tk.textContent = d.hotkey;
+      if (to) to.textContent = d.optics;
+      if (ts) ts.textContent = d.scale;
     };
     $$("[data-domain]", deck).forEach((b) => b.addEventListener("click", () => selectDomain(b.dataset.domain, true)));
     selectDomain("rts", !reduced);
+  }
+
+  /* ------------------------------------------------------------ interactive battle scale explorer */
+  const scaleSim = $("[data-scale-sim]");
+  if (scaleSim) {
+    const SCALES = {
+      "1v1": {
+        img: "shot07.jpg", badge: "1v1 DUEL", title: "Micro precision & instant takeover",
+        desc: "Tight tactical duels where every tank hull-down angle, APFSDS shot, lean corner, and FPV drone strike swings the entire match.",
+        m: [["Commanders", "1 vs 1"], ["Domains", "Land + FPV"], ["Theater", "Compact"], ["Tempo", "Razor-fast"]],
+      },
+      "10v10": {
+        img: "shot01.jpg", badge: "10v10 SKIRMISH", title: "Combined-arms blocks & urban canyons",
+        desc: "Coordinate mechanized columns, multi-storey Downtown infantry squads, AH-64E Apaches, and artillery batteries across contesting sectors.",
+        m: [["Commanders", "Up to 20"], ["Domains", "Land + Air"], ["Theater", "Urban / Field"], ["Tempo", "Combined arms"]],
+      },
+      "30v30": {
+        img: "shot12.jpg", badge: "30v30 FRONT", title: "Full air-defense nets & carrier wings",
+        desc: "Multi-layered SAM envelopes, EW jamming bubbles, fiber-optic strike drones, carrier catapult launches, and deep armored breakthroughs.",
+        m: [["Commanders", "Up to 60"], ["Domains", "Land + Air + Sea"], ["Theater", "Operational"], ["Tempo", "Sustained front"]],
+      },
+      "100v100": {
+        img: "shot16.jpg", badge: "100v100 TOTAL WAR", title: "Theater-scale World War 3",
+        desc: "Nine Dynamic World Theaters built on deterministic fixed-point Rust + Bevy simulation — zoom out for NATO map command or dive straight into one rifleman.",
+        m: [["Commanders", "200 Active"], ["Domains", "All-Domain"], ["Theater", "Full Dynamic"], ["Tempo", "Total war"]],
+      },
+    };
+    const img = $("img", scaleSim), badge = $("[data-scale-badge]", scaleSim), title = $("[data-scale-title]", scaleSim);
+    const desc = $("[data-scale-desc]", scaleSim), metrics = $("[data-scale-metrics]", scaleSim);
+    const setScale = (key) => {
+      const s = SCALES[key]; if (!s) return;
+      $$("[data-scale]", scaleSim).forEach((b) => b.setAttribute("aria-selected", String(b.dataset.scale === key)));
+      if (img) img.src = videoRoot + "assets/img/shots/" + s.img;
+      if (badge) badge.textContent = s.badge;
+      if (title) title.textContent = s.title;
+      if (desc) desc.textContent = s.desc;
+      if (metrics) metrics.innerHTML = s.m.map(([k, v]) => `<div class="scale-metric"><span>${k}</span><b>${v}</b></div>`).join("");
+    };
+    $$("[data-scale]", scaleSim).forEach((b) => b.addEventListener("click", () => setScale(b.dataset.scale)));
+    setScale("100v100");
+  }
+
+  /* ------------------------------------------------------------ interactive 3D armoury subsystem inspector */
+  const armouryDeck = $("[data-armoury-deck]");
+  if (armouryDeck) {
+    const SUBS = {
+      turret: {
+        img: "shot08.jpg", tag: "FIREPOWER // RWS & TURRETS",
+        title: "Stabilized turrets, RWS & missile pods",
+        desc: "Equip remote weapon stations, coaxial upgrades, dual-mode ATGM pods, and main gun enhancements across 21 articulated hero vehicle classes.",
+        chips: ["RWS Turrets", "ATGM Pods", "Stabilized Mounts", "SK-CR / MP-CR"],
+      },
+      armor: {
+        img: "shot07.jpg", tag: "SURVIVABILITY // ERA & APS",
+        title: "Composite skirts, ERA blocks & Trophy APS",
+        desc: "Layer reactive armor kits, slat cages, and hard-kill active protection systems that intercept incoming ATGMs and shaped-charge warheads physically.",
+        chips: ["Reactive ERA", "Trophy APS", "Side Skirts", "Deterministic Hitboxes"],
+      },
+      optics: {
+        img: "shot09.jpg", tag: "SENSORS // CITV & FLIR",
+        title: "Thermal CITV sights, laser rangefinders & NVG",
+        desc: "Upgrade commander independent thermal viewers, White-Hot / Black-Hot FLIR, and night-vision modules tuned for Dusk, Fog, Rain, and pitch-black Night maps.",
+        chips: ["CITV Thermals", "Laser Rangefinder", "FLIR Optics", "Night Vision"],
+      },
+      ew: {
+        img: "shot10.jpg", tag: "SPECTRUM // EW & SATCOM",
+        title: "Electronic warfare masts & SATCOM links",
+        desc: "Mount mast-elevated radio jammers, anti-drone emitters, and resilient SATCOM uplinks to counter wireless FPV swarms while keeping command links alive.",
+        chips: ["EW Jammers", "SATCOM Masts", "Fiber-Optic Immune", "EMCON Ready"],
+      },
+      skins: {
+        img: "shot05.jpg", tag: "APPEARANCE // 768 FINISHES",
+        title: "768 deterministic skins & Carbon-Gold armor",
+        desc: "Stand out on the poured satin-epoxy hangar turntable with 768 curated finishes, including Carbon-Gold bevel armor with dark untouched tracks and running gear.",
+        chips: ["768 Finishes", "Carbon-Gold Bevel", "Clean Running Gear", "Persistent in MP"],
+      },
+    };
+    const img = $("img", armouryDeck), tag = $("[data-armoury-tag]", armouryDeck), title = $("[data-armoury-title]", armouryDeck);
+    const desc = $("[data-armoury-desc]", armouryDeck), chips = $("[data-armoury-chips]", armouryDeck);
+    const setSub = (key) => {
+      const s = SUBS[key]; if (!s) return;
+      $$("[data-armoury-tab]", armouryDeck).forEach((b) => b.setAttribute("aria-selected", String(b.dataset.armouryTab === key)));
+      if (img) img.src = videoRoot + "assets/img/shots/" + s.img;
+      if (tag) tag.textContent = s.tag;
+      if (title) title.textContent = s.title;
+      if (desc) desc.textContent = s.desc;
+      if (chips) chips.innerHTML = s.chips.map((c) => `<span>${c}</span>`).join("");
+    };
+    $$("[data-armoury-tab]", armouryDeck).forEach((b) => b.addEventListener("click", () => setSub(b.dataset.armouryTab)));
+    setSub("turret");
+  }
+
+  /* ------------------------------------------------------------ interactive 8-nation dossier */
+  const nationDeck = $("[data-nation-deck]");
+  if (nationDeck) {
+    const ROSTER = {
+      US: { name: "United States", role: "All-Domain Expeditionary", desc: "Balanced combined-arms powerhouse pairing networked Abrams armor, dominant 5th-gen stealth air wings, AH-64E Apaches, and Ford-class carrier strike groups.", units: ["M1A2 Abrams SEP v3", "M2A4 Bradley", "M109A7 Paladin", "F-35 / F-16C", "AH-64E Apache"], bars: [["Armor", 92], ["Air Power", 98], ["Artillery", 86], ["Naval & Subs", 96], ["Drones & EW", 90]] },
+      UK: { name: "United Kingdom", role: "Armored Precision & Sea Deterrent", desc: "Heavy Challenger protection and elite British infantry paired with a maritime-anchored strategic deterrent — the UK's deterrent rides the boats.", units: ["Challenger Series", "British Mechanized", "Naval Strike Wing", "Long-Range Fires"], bars: [["Armor", 84], ["Air Power", 82], ["Artillery", 74], ["Naval & Subs", 88], ["Drones & EW", 78]] },
+      CA: { name: "Canada", role: "Coalition Fire-Support Doctrine", desc: "Real doctrinal gaps: Canada fields no MLRS and leans on disciplined mechanized defense, coalition precision fires, and direct-control infantry micro.", units: ["Mechanized Infantry", "MBT Support", "No MLRS (Real Gap)", "Coalition Fires"], bars: [["Armor", 72], ["Air Power", 74], ["Artillery", 52], ["Naval & Subs", 66], ["Drones & EW", 76]] },
+      TR: { name: "Turkey", role: "Regional Armor & Drone Doctrine", desc: "Modern Turkish mechanized doctrine built around mobile armor, aggressive tactical aviation, and fast drone-enabled battlefield coordination.", units: ["Turkish Armor", "Regional Air Power", "Tactical Drones", "Mobile Artillery"], bars: [["Armor", 78], ["Air Power", 80], ["Artillery", 82], ["Naval & Subs", 70], ["Drones & EW", 88]] },
+      RU: { name: "Russia", role: "Heavy Fires & Deep Air Defense", desc: "Massed tube and rocket artillery, T-90M armor with reactive protection, BMP-3 infantry fire support, and dense multi-layered radar SAM envelopes.", units: ["T-90M Proryv", "BMP-3", "Heavy MLRS / Tubes", "Layered SAM Net"], bars: [["Armor", 88], ["Air Power", 78], ["Artillery", 96], ["Naval & Subs", 80], ["Drones & EW", 90]] },
+      CN: { name: "China", role: "Modern Combined-Arms & Naval Missiles", desc: "Fast-modernizing land, stealth air, carrier aviation, and long-range naval missile forces designed to contest both continental fronts and sea lanes.", units: ["Modern MBT Line", "Carrier Wing", "Naval Missiles", "Integrated EW"], bars: [["Armor", 86], ["Air Power", 90], ["Artillery", 88], ["Naval & Subs", 92], ["Drones & EW", 88]] },
+      KR: { name: "South Korea", role: "High-Readiness Mechanized Wall", desc: "Built for intense high-tempo frontal combat with high-readiness armor, rapid-response self-propelled artillery, and disciplined combined arms.", units: ["High-Readiness Armor", "Modern SPH Fires", "Mechanized Brigades", "Air Defense"], bars: [["Armor", 86], ["Air Power", 80], ["Artillery", 92], ["Naval & Subs", 72], ["Drones & EW", 80]] },
+      KP: { name: "North Korea", role: "Mass Formations & Strategic Arsenal", desc: "Overwhelming artillery volume, massed infantry and armor waves, entrenched defensive depth, and a strategic nuclear arsenal forcing real counterplay.", units: ["Mass Formations", "Tube / Rocket Volume", "Trench Depth", "Strategic Arsenal"], bars: [["Armor", 66], ["Air Power", 54], ["Artillery", 94], ["Naval & Subs", 52], ["Drones & EW", 62]] },
+    };
+    const wm = $("[data-nation-wm]", nationDeck), role = $("[data-nation-role]", nationDeck);
+    const title = $("[data-nation-name]", nationDeck), desc = $("[data-nation-desc]", nationDeck);
+    const units = $("[data-nation-units]", nationDeck), bars = $("[data-nation-bars]", nationDeck);
+    const setNation = (code) => {
+      const n = ROSTER[code]; if (!n) return;
+      $$("[data-nation-btn]", nationDeck).forEach((b) => b.setAttribute("aria-selected", String(b.dataset.nationBtn === code)));
+      if (wm) wm.textContent = code;
+      if (role) role.textContent = n.role;
+      if (title) title.textContent = n.name;
+      if (desc) desc.textContent = n.desc;
+      if (units) units.innerHTML = n.units.map((u) => `<span>${u}</span>`).join("");
+      if (bars) bars.innerHTML = n.bars.map(([k, v]) =>
+        `<div class="cap-row"><div class="cap-head"><span>${k}</span><b>${v}</b></div><div class="cap-bar"><i style="width:${v}%"></i></div></div>`
+      ).join("");
+    };
+    $$("[data-nation-btn]", nationDeck).forEach((b) => b.addEventListener("click", () => setNation(b.dataset.nationBtn)));
+    setNation("US");
   }
 
   /* ------------------------------------------------------------ FAQ: search + categories + deep links */
@@ -462,8 +648,8 @@
       ss.set("ordnix_booted", "1");
       const end = () => { boot.classList.add("done"); setTimeout(() => boot.remove(), 500); };
       const lines = $$("[data-bootline]", boot);
-      lines.forEach((l, i) => { l.style.opacity = "0"; setTimeout(() => l.style.opacity = "1", 120 + i * 190); });
-      setTimeout(end, 1350);
+      lines.forEach((l, i) => { l.style.opacity = "0"; setTimeout(() => l.style.opacity = "1", 80 + i * 110); });
+      setTimeout(end, 750);
       boot.addEventListener("click", end);
       window.addEventListener("keydown", end, { once: true });
     }

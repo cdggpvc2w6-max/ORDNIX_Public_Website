@@ -89,6 +89,8 @@ check("Steam links open in a new tab", await ev(`[...document.querySelectorAll('
 check("Reddit links visible when configured", await ev(`[...document.querySelectorAll('a[data-link=reddit]')].some(a=>a.offsetParent!==null && a.href.includes('/user/ORDNIX/'))`));
 check("Discord links visible when configured", await ev(`[...document.querySelectorAll('a[data-link=discord]')].some(a=>a.offsetParent!==null && a.href.includes('discord.gg/'))`));
 check("sale ribbon visible with Steam UTM", await ev(`(()=>{const b=document.getElementById('sale-bar'),a=document.querySelector('[data-steam=sale-banner]');return !!b && !b.hidden && !!a && a.href.includes('utm_content=sale-banner')})()`));
+check("live sale countdown populated", await ev(`(()=>{const t=document.querySelector('[data-countdown]')?.textContent||'';return /\\d+[dhms]|ENDS SOON/.test(t)})()`), await ev(`document.querySelector('[data-countdown]')?.textContent||''`));
+check("price anchor shows sale and regular price", await ev(`document.querySelector('[data-price-regular]')?.textContent==='$24.99' && document.querySelector('[data-price-sale]')?.textContent==='$6.24'`));
 check("consent banner hidden with no pixel id", await ev(`!document.getElementById('consent').classList.contains('show')`));
 check("privacy-choices button hidden with no pixel id", await ev(`document.querySelector('[data-privacy-choices]').hidden`));
 await shot("d_home_hero");
@@ -115,10 +117,28 @@ await ev(`document.getElementById('lightbox').dispatchEvent(new KeyboardEvent('k
 check("lightbox arrow key advances", (await ev(`document.querySelector('#lightbox [data-count]').textContent`)) === "02 / 06");
 await shot("d_lightbox");
 await ev(`document.getElementById('lightbox').close(); 1`);
-// interactive domain switcher
+// interactive domain switcher (6 domains)
 await ev(`document.querySelector('[data-domain-deck]').scrollIntoView({block:'center'}); document.querySelector('[data-domain="air"]').click(); 1`); await sleep(800);
 check("domain deck switches video and active tab", await ev(`document.querySelector('[data-domain="air"]').getAttribute('aria-selected')==='true' && document.querySelector('[data-domain-deck] video').src.endsWith('loop_air.mp4') && document.querySelector('[data-domain-tag]').textContent==='AIR & STEALTH'`));
+await ev(`document.querySelector('[data-domain="nuke"]').click(); 1`); await sleep(600);
+check("domain deck switches to nuke loop and telemetry", await ev(`document.querySelector('[data-domain="nuke"]').getAttribute('aria-selected')==='true' && document.querySelector('[data-domain-deck] video').src.endsWith('loop_nuke.mp4') && document.querySelector('[data-d-key]').textContent==='HQ UPLINK'`));
 await ev(`document.querySelector('[data-domain="rts"]').click(); 1`); await sleep(400);
+// bento audit shot
+await ev(`document.getElementById('features').scrollIntoView({block:'start'}); 1`); await sleep(500);
+await shot("d_home_bento");
+// battle scale explorer
+await ev(`document.querySelector('[data-scale-sim]').scrollIntoView({block:'center'}); document.querySelector('[data-scale="1v1"]').click(); 1`); await sleep(400);
+check("battle scale explorer switches to 1v1", await ev(`document.querySelector('[data-scale="1v1"]').getAttribute('aria-selected')==='true' && document.querySelector('[data-scale-badge]').textContent==='1v1 DUEL'`));
+await ev(`document.querySelector('[data-scale="100v100"]').click(); 1`); await sleep(300);
+// 3D armoury subsystem inspector
+await ev(`document.querySelector('[data-armoury-deck]').scrollIntoView({block:'center'}); document.querySelector('[data-armoury-tab="skins"]').click(); 1`); await sleep(400);
+check("armoury inspector switches to finishes tab", await ev(`document.querySelector('[data-armoury-tab="skins"]').getAttribute('aria-selected')==='true' && document.querySelector('[data-armoury-tag]').textContent.includes('768')`));
+// 8-nation interactive dossier
+await ev(`document.querySelector('[data-nation-deck]').scrollIntoView({block:'center'}); document.querySelector('[data-nation-btn="RU"]').click(); 1`); await sleep(500);
+check("nation dossier switches to Russia", await ev(`document.querySelector('[data-nation-btn="RU"]').getAttribute('aria-selected')==='true' && document.querySelector('[data-nation-name]').textContent==='Russia' && document.querySelector('[data-nation-wm]').textContent==='RU'`));
+await shot("d_home_nations");
+// sticky conversion bar visible mid-page
+check("sticky CTA bar appears after scrolling hero", await ev(`document.getElementById('sticky-cta').classList.contains('show')`));
 // console
 await ev(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'\`',bubbles:true})); 1`); await sleep(300);
 check("console opens on backtick", await ev(`document.getElementById('console').open`));
@@ -140,6 +160,10 @@ await go("/game/"); await shot("d_game_full", true);
 await go("/media/"); await sleep(800);
 check("inline player loads trailer 1", await ev(`(()=>{const v=document.querySelector('[data-player] video');return v.src.endsWith('ordnix_trailer1_1080p.mp4')})()`));
 check("media gallery has 16 shots", (await ev(`document.querySelectorAll('.gallery .shot').length`)) === 16);
+await ev(`document.querySelector('[data-shot-filter="naval"]').click(); 1`); await sleep(200);
+check("media gallery filters naval shots", await ev(`(()=>{const v=[...document.querySelectorAll('.gallery .shot')].filter(s=>!s.hidden); return v.length===4 && v.every(s=>s.dataset.cat==='naval')})()`));
+await ev(`document.querySelector('[data-shot-filter="all"]').click(); 1`); await sleep(200);
+check("media gallery resets to all 16 shots", (await ev(`[...document.querySelectorAll('.gallery .shot')].filter(s=>!s.hidden).length`)) === 16);
 await shot("d_media_full", true);
 
 await go("/support/");
