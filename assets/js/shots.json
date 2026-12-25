@@ -1,85 +1,97 @@
 [
  {
   "id": "shot01",
-  "caption": "Command view: an armored column, the deploy tray and the minimap.",
+  "caption": "Sunlit multi-storey Downtown skyline and coastal warfare theater.",
   "w": 1920,
   "h": 1080
  },
  {
   "id": "shot02",
-  "caption": "A tactical release blooms behind the egressing jet.",
+  "caption": "Theater command view over Downtown with NATO symbology and deploy HUD.",
   "w": 1920,
   "h": 1080
  },
  {
   "id": "shot03",
-  "caption": "A fleet action: missiles, point defense and water columns.",
+  "caption": "Tactical nuclear release: initial fireball and shockwave across the front.",
   "w": 1920,
   "h": 1080
  },
  {
   "id": "shot04",
-  "caption": "Carrier group at dawn with the air-tasking panel.",
+  "caption": "Aftermath of a tactical nuclear strike rising over the battlefield.",
   "w": 1920,
   "h": 1080
  },
  {
   "id": "shot05",
-  "caption": "A destroyer burns at dusk.",
+  "caption": "5th-generation F-35 stealth fighter banking through 3D volumetric clouds.",
   "w": 1920,
   "h": 1080
  },
  {
   "id": "shot06",
-  "caption": "Periscope depth: the torpedo finds its destroyer.",
+  "caption": "AH-64E Apache Guardian threading multi-storey Downtown canyons.",
   "w": 1920,
   "h": 1080
  },
  {
   "id": "shot07",
-  "caption": "Off the deck and climbing into the dawn.",
+  "caption": "M1A2 Abrams storm duel in heavy rain with wet PBR reflections.",
   "w": 1920,
   "h": 1080
  },
  {
   "id": "shot08",
-  "caption": "Armor fires through the dawn storm.",
+  "caption": "First-person direct control: leading an armored column from the turret.",
   "w": 1920,
   "h": 1080
  },
  {
   "id": "shot09",
-  "caption": "A tank duel in the rain.",
+  "caption": "First-person infantry fighting alongside armor on a Downtown boulevard.",
   "w": 1920,
   "h": 1080
  },
  {
   "id": "shot10",
-  "caption": "Above the storm deck, the sun.",
+  "caption": "First-person fiber-optic FPV strike drone diving through EW jamming.",
   "w": 1920,
   "h": 1080
  },
  {
   "id": "shot11",
-  "caption": "The carrier group at dawn.",
+  "caption": "Carrier strike group dawn flight operations and air deck launch.",
   "w": 1920,
   "h": 1080
  },
  {
   "id": "shot12",
-  "caption": "A destroyer leads the fleet.",
+  "caption": "Naval command view with carrier strike group and air-tasking HUD.",
   "w": 1920,
   "h": 1080
  },
  {
   "id": "shot13",
-  "caption": "The arrested recovery: touchdown, the wire, the stop.",
+  "caption": "Guided-missile destroyer carving through dynamic ocean swells.",
   "w": 1920,
   "h": 1080
  },
  {
   "id": "shot14",
-  "caption": "Ranked 6 vs 6: game found.",
+  "caption": "Virginia-class submarine torpedo track finding an enemy destroyer.",
+  "w": 1920,
+  "h": 1080
+ },
+ {
+  "id": "shot15",
+  "caption": "Coastal ocean horizon combining land, air, and naval theaters.",
+  "w": 1920,
+  "h": 1080
+ },
+ {
+  "id": "shot16",
+  "caption": "Full 100v100 combined-arms battle across a Dynamic World Theater.",
   "w": 1920,
   "h": 1080
  }

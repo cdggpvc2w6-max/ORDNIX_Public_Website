@@ -1,36 +1,60 @@
-ORDNIX - FACT SHEET
+ORDNIX - FACT SHEET (Build 6.6.11 - December 2026)
 
 Title:            ORDNIX
 Developer:        Selman Demiray (independent)
 Publisher:        Selman Demiray
-Release:          Coming soon - Steam Early Access
-Platform:         Windows PC (Steam)
+Release:          Live now in Steam Early Access (launched Oct 4, 2026)
+Platform:         Windows PC & Native Linux (Steam, cross-OS multiplayer parity)
+Price:            $24.99 USD / CDN$ 29.99 (75% off Steam Winter Sale through Jan 4, 2027)
 Website:          https://ordnix.ca
 Steam:            https://store.steampowered.com/app/5121840/ORDNIX/
-Genre:            Real-time strategy / wargame - modern warfare
-Players:          Solo against AI commanders (a duel up to 100v100);
-                  online Quick Match, a 6v6 ranked ladder and custom lobbies
-Price:            Not announced
+Patch Notes:      https://store.steampowered.com/news/app/5121840/
+Discord:          https://discord.gg/duUnnQDG7
+Reddit:           https://www.reddit.com/user/ORDNIX/
+Genre:            Real-time strategy / wargame / first-person direct control
+Players:          Solo vs AI (1v1 to 100v100); 6-region online Multiplayer Beta
 
 SHORT DESCRIPTION
-Command one front of World War 3. Armor columns, FPV drone strikes, real trench works, six generations of air
-power, tactical nukes with real counterplay - on a deterministic sim where every shell is simulated. Ranked
-seasons, replays, 1v1 duels to 100v100 wars. What you see is what happened.
+Command World War 3 at theater scale from 1v1 duels to 100v100 wars - then jump
+seamlessly into FIRST-PERSON DIRECT CONTROL of any tank, jet, Apache, FPV drone,
+warship, submarine, or soldier. Built on a deterministic Rust + Bevy simulation
+for Windows and native Linux, with 9 Dynamic World Theaters, multi-storey
+Downtown cities, a live 3D Armoury, real ballistics, trenches, and tactical nukes.
 
-KEY FACTS
-- Eight nations with real rosters and real gaps: US, UK, Canada, Turkey, Russia, China, South Korea, North Korea.
-- 56 unit types per nation across land, sea, air, drones and the strategic tier.
-- Five victory conditions (Conquest, Destruction, CTF, King of the Hill, Annihilation) across a 15-map,
-  4-biome pool.
-- 1v1 duels on 2.7 km fronts to 100v100 wars on 6+ km theaters.
-- Deterministic lockstep simulation: every shell is simulated; replays re-fight the battle from the orders.
-- Tactical nuclear release with counterplay: both sides get the warning.
-- Naval war: fleets, submarines, carrier launches and recoveries, amphibious assaults.
-- Ranked: one 6v6 Conquest ladder, seven tiers from IRON to WARLORD, eight-week seasons.
-- No dedicated servers: one player hosts, friends join through Steam.
+KEY FACTS (BUILD 6.6.11)
+- Instant RTS -> First-Person takeover of any individual unit on the battlefield.
+- Eight nations with real rosters and real gaps: US, UK, Canada, Turkey, Russia,
+  China, South Korea, North Korea; 21 complete hero vehicle classes.
+- 9 Dynamic World Theater maps (scaling smoothly from 1v1 to 100v100) plus
+  multi-storey Downtown urban warfare.
+- Live 3D Armoury: 6,400+ deterministic hardware upgrades across 10 subsystems
+  and 768 unit finishes/skins (separate SK-CR and MP-CR economies).
+- Live 6-region Multiplayer Beta with Windows and native Linux cross-play.
+  Ranked 6v6, Zombies, and Fight Against AI Model remain locked during Beta.
+- Deterministic fixed-point simulation: every shell, armor plate, optical sensor,
+  radar signature, and radio link is simulated; replays re-fight the match.
+- Tactical nuclear release with real counterplay: both sides get the warning.
+- Naval war: carriers launching and recovering jets, destroyers, submarines,
+  and amphibious assaults.
+- Spoken tactical voice lines (0/357) and 7 infantry-only controller bindings
+  are planned for upcoming Early Access updates.
 
 All footage and screenshots are real in-engine captures.
-Made with AI coding tools; the game contains no AI-generated images, sound or music (see the Steam page's
-disclosure).
 
-Streaming and videos: allowed, including monetized channels, under section 8 of the game's EULA.
+AI DISCLOSURE
+ORDNIX was made with AI coding tools and selected offline pre-generated assets:
+AI coding assistants wrote the game's program code, its parameter files and its
+written text under the developer's direction, and selected static 2D menu
+backgrounds, skippable intro briefing plates, Multiplayer Hub imagery, and
+Armoury mechanical part illustrations were pre-generated offline using local
+open-weight image-generation models, then curated, edited, sliced, and
+provenance-tracked by the developer before shipping. Additionally, 15 static
+battlefield fortification props were generated offline using local open-weight
+3D-generation models, then decimated to LOD chains, PBR-packed,
+bounds-validated, and curated before shipping. No live generative AI model runs
+during gameplay. No machine-learning model generated the game's sound effects
+or music (conventional DSP recipes and FluidSynth renders of public-domain
+orchestral scores).
+
+Streaming and videos: allowed, including monetized channels, under section 8
+of the game's EULA.

@@ -4,10 +4,10 @@
     python tools/build_assets.py            # images, fonts, legal fragments, press kit
     python tools/build_assets.py --video    # also the web trailers + hero loop (ffmpeg, slower)
 
-Sources (all local, all the developer's own):
-  C:/Projects/ORDNIX_MEDIA_20260925   screenshots (2560x1440 PNG), capsules, 1440p trailer masters
-  C:/Projects/rts_wargame/store/brand the official ORDNIX lockup
-  C:/Projects/rts_wargame/assets/legal the six in-game legal documents (version 4)
+Sources (all local, read-only, all the developer's own):
+  S:/Projects/ORDNIX_MEDIA_20261214_8K  8K-mastered screenshots, capsules, trailers & combat loops
+  S:/Projects/rts_wargame/store/brand   the official ORDNIX lockup
+  S:/Projects/rts_wargame/assets/legal  the six in-game legal documents (version 4)
 """
 import html
 import json
@@ -23,27 +23,36 @@ from pathlib import Path
 from PIL import Image
 
 SITE = Path(__file__).resolve().parents[1]
-MEDIA = Path(r"C:\Projects\ORDNIX_MEDIA_20260925")
-GAME = Path(r"C:\Projects\rts_wargame")
+MEDIA = Path(r"S:\Projects\ORDNIX_MEDIA_20261214_8K")
+GAME = Path(r"S:\Projects\rts_wargame")
 # ffmpeg from PATH, else the WinGet (Gyan.FFmpeg) install under this user's LOCALAPPDATA
 FF = Path(shutil.which("ffmpeg") or next(iter(sorted(
     (Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft/WinGet/Packages").glob("Gyan.FFmpeg*/ffmpeg-*/bin/ffmpeg.exe"))), "ffmpeg"))
 
-SHOTS = [  # file stem in MEDIA/screenshots, caption
-    ("ss02_gameplay_hud_armor_column", "Command view: an armored column, the deploy tray and the minimap."),
-    ("ss03_f35_detonation_behind", "A tactical release blooms behind the egressing jet."),
-    ("ss04_fleet_battle", "A fleet action: missiles, point defense and water columns."),
-    ("ss05_gameplay_hud_carrier_air_tasking", "Carrier group at dawn with the air-tasking panel."),
-    ("ss06_burning_destroyer_dusk", "A destroyer burns at dusk."),
-    ("ss07_torpedo_hit", "Periscope depth: the torpedo finds its destroyer."),
-    ("ss08_f35_climb_dawn", "Off the deck and climbing into the dawn."),
-    ("ss09_armor_column_storm", "Armor fires through the dawn storm."),
-    ("ss10_abrams_duel_rain", "A tank duel in the rain."),
-    ("ss11_f35_over_storm_deck", "Above the storm deck, the sun."),
-    ("ss12_carrier_group_dawn", "The carrier group at dawn."),
-    ("ss13_zumwalt_fleet", "A destroyer leads the fleet."),
-    ("ss14_arrested_landing", "The arrested recovery: touchdown, the wire, the stop."),
-    ("ss15_ranked_game_found", "Ranked 6 vs 6: game found."),
+SHOTS = [  # file name in MEDIA/screenshots_steam, caption
+    ("ss01_downtown_skyline_8k.jpg", "Sunlit multi-storey Downtown skyline and coastal warfare theater."),
+    ("ss02_downtown_strategic_hud_8k.jpg", "Theater command view over Downtown with NATO symbology and deploy HUD."),
+    ("ss03_nuke_fireball_8k.jpg", "Tactical nuclear release: initial fireball and shockwave across the front."),
+    ("ss04_nuke_mushroom_8k.jpg", "Aftermath of a tactical nuclear strike rising over the battlefield."),
+    ("ss05_f35_volumetric_clouds_8k.jpg", "5th-generation F-35 stealth fighter banking through 3D volumetric clouds."),
+    ("ss06_apache_downtown_canyon_8k.jpg", "AH-64E Apache Guardian threading multi-storey Downtown canyons."),
+    ("ss07_armor_storm_duel_8k.jpg", "M1A2 Abrams storm duel in heavy rain with wet PBR reflections."),
+    ("ss08_tank_column_first_person_8k.jpg", "First-person direct control: leading an armored column from the turret."),
+    ("ss09_downtown_infantry_fp_8k.jpg", "First-person infantry fighting alongside armor on a Downtown boulevard."),
+    ("ss10_fpv_fiber_drone_8k.jpg", "First-person fiber-optic FPV strike drone diving through EW jamming."),
+    ("ss11_carrier_dawn_flightops_8k.jpg", "Carrier strike group dawn flight operations and air deck launch."),
+    ("ss12_carrier_command_hud_8k.jpg", "Naval command view with carrier strike group and air-tasking HUD."),
+    ("ss13_destroyer_ocean_wake_8k.jpg", "Guided-missile destroyer carving through dynamic ocean swells."),
+    ("ss14_submarine_torpedo_hit_8k.jpg", "Virginia-class submarine torpedo track finding an enemy destroyer."),
+    ("ss15_coastal_ocean_horizon_8k.jpg", "Coastal ocean horizon combining land, air, and naval theaters."),
+    ("ss16_warfare_100v100_8k.jpg", "Full 100v100 combined-arms battle across a Dynamic World Theater."),
+]
+
+DOMAIN_LOOPS = [  # output stem, source clip in MEDIA/store_gifs
+    ("loop_rts_fp", "gif01_rts_to_fp.mp4"),
+    ("loop_downtown", "gif02_downtown_war.mp4"),
+    ("loop_air", "gif05_apache_gunship.mp4"),
+    ("loop_naval", "gif08_naval_torpedo.mp4"),
 ]
 
 
@@ -53,35 +62,41 @@ def log(*a):
 
 def images():
     out = SITE / "assets/img/shots"
+    out.mkdir(parents=True, exist_ok=True)
+    # Remove any stale shot files outside the new 16-shot manifest
+    for old in out.glob("shot*"):
+        old.unlink()
     manifest = []
-    for i, (stem, cap) in enumerate(SHOTS, 1):
-        src = MEDIA / "screenshots" / f"{stem}_2560x1440.png"
+    for i, (fname, cap) in enumerate(SHOTS, 1):
+        src = MEDIA / "screenshots_steam" / fname
         im = Image.open(src).convert("RGB")
         big = im.resize((1920, 1080), Image.LANCZOS)
         name = f"shot{i:02d}"
         big.save(out / f"{name}.webp", "WEBP", quality=84, method=6)
-        big.save(out / f"{name}.jpg", "JPEG", quality=86, optimize=True, progressive=True)  # fallback + OG
+        big.save(out / f"{name}.jpg", "JPEG", quality=86, optimize=True, progressive=True)  # fallback + press kit
         big.resize((640, 360), Image.LANCZOS).save(out / f"{name}_thumb.webp", "WEBP", quality=78, method=6)
         manifest.append({"id": name, "caption": cap, "w": 1920, "h": 1080})
     (SITE / "assets/js/shots.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
     log("shots:", len(manifest))
 
     brand = SITE / "assets/img/brand"
-    lock = Image.open(GAME / "store/brand/ordnix_lockup_master_4x.png").convert("RGBA")
-    for w in (1400, 700):
-        h = round(lock.height * w / lock.width)
-        lock.resize((w, h), Image.LANCZOS).save(brand / f"ordnix_lockup_{w}.png", optimize=True)
-        lock.resize((w, h), Image.LANCZOS).save(brand / f"ordnix_lockup_{w}.webp", "WEBP", quality=90, method=6)
-    # favicon / app icons: the lockup on the game's near-black, square
-    for s in (32, 180, 192, 512):
-        c = Image.new("RGBA", (s, s), (8, 11, 11, 255))
-        lw = round(s * 0.84)
-        lh = round(lock.height * lw / lock.width)
-        c.alpha_composite(lock.resize((lw, lh), Image.LANCZOS), ((s - lw) // 2, (s - lh) // 2))
-        c.convert("RGB").save(brand / f"icon_{s}.png", optimize=True)
-    shutil.copy(brand / "icon_32.png", SITE / "favicon.png")
-    Image.open(brand / "icon_32.png").save(SITE / "favicon.ico", sizes=[(32, 32)])
-    # social card 1200x630 from the main capsule composition (the F-35 climb + the lockup)
+    brand.mkdir(parents=True, exist_ok=True)
+    lock_src = GAME / "store/brand/ordnix_lockup_master_4x.png"
+    if lock_src.exists():
+        lock = Image.open(lock_src).convert("RGBA")
+        for w in (1400, 700):
+            h = round(lock.height * w / lock.width)
+            lock.resize((w, h), Image.LANCZOS).save(brand / f"ordnix_lockup_{w}.png", optimize=True)
+            lock.resize((w, h), Image.LANCZOS).save(brand / f"ordnix_lockup_{w}.webp", "WEBP", quality=90, method=6)
+        for s in (32, 180, 192, 512):
+            c = Image.new("RGBA", (s, s), (8, 11, 11, 255))
+            lw = round(s * 0.84)
+            lh = round(lock.height * lw / lock.width)
+            c.alpha_composite(lock.resize((lw, lh), Image.LANCZOS), ((s - lw) // 2, (s - lh) // 2))
+            c.convert("RGB").save(brand / f"icon_{s}.png", optimize=True)
+        shutil.copy(brand / "icon_32.png", SITE / "favicon.png")
+        Image.open(brand / "icon_32.png").save(SITE / "favicon.ico", sizes=[(32, 32)])
+    # social card 1200x630 from the Dec 14 8K-mastered main capsule
     cap = Image.open(MEDIA / "capsules/main_capsule_1232x706.png").convert("RGB")
     sw = 1200
     sh = round(cap.height * sw / cap.width)
@@ -212,43 +227,78 @@ def legal():
 
 def presskit():
     z = SITE / "press/ordnix_presskit.zip"
+    z.parent.mkdir(parents=True, exist_ok=True)
+    shot_dir = SITE / "assets/img/shots"
     with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as zf:
-        for p in sorted((MEDIA / "screenshots").glob("*.png")):
+        for p in sorted(shot_dir.glob("shot??.jpg")):
             zf.write(p, f"screenshots/{p.name}")
-        for p in sorted((MEDIA / "capsules").glob("*.png")):
-            zf.write(p, f"capsules/{p.name}")
-        zf.write(GAME / "store/brand/ordnix_lockup_master_4x.png", "logo/ordnix_logo_transparent_3475x1330.png")
-        zf.write(MEDIA / "capsules/library_logo_1280x720.png", "logo/ordnix_logo_transparent_1280x720.png")
+        for name in ("header_capsule_920x430.png", "main_capsule_1232x706.png",
+                     "vertical_capsule_748x896.png", "library_capsule_600x900.png",
+                     "library_logo_1280x720.png"):
+            cp = MEDIA / "capsules" / name
+            if cp.exists():
+                zf.write(cp, f"capsules/{name}")
+        lock_big = SITE / "assets/img/brand/ordnix_lockup_1400.png"
+        if lock_big.exists():
+            zf.write(lock_big, "logo/ordnix_logo_transparent_1400w.png")
         zf.write(SITE / "tools/factsheet.txt", "ORDNIX_factsheet.txt")
     log("press kit:", round(z.stat().st_size / 1e6, 1), "MB")
 
 
 def video():
     out = SITE / "assets/video"
-    t1 = MEDIA / "masters_1440p/ordnix_trailer1_1440p60_master.mp4"
-    t2 = MEDIA / "masters_1440p/ordnix_trailer2_1440p60_master.mp4"
-    common = ["-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart"]
-    # the two trailers for the web: 1080p60 capped around 6 Mbps (each well under GitHub's 100 MB file limit)
-    for src, name in ((t1, "ordnix_trailer1"), (t2, "ordnix_trailer2")):
+    loops_out = out / "loops"
+    out.mkdir(parents=True, exist_ok=True)
+    loops_out.mkdir(parents=True, exist_ok=True)
+    t1 = MEDIA / "trailers_steam/ordnix_trailer1_1080p60_steam.mp4"
+    t2 = MEDIA / "trailers_steam/ordnix_trailer2_1080p60_steam.mp4"
+    common = ["-c:v", "libx264", "-profile:v", "high", "-preset", "medium", "-pix_fmt", "yuv420p", "-movflags", "+faststart"]
+    # Both Dec 14 trailers: 1080p60 capped around 5 Mbps (well under GitHub's 100 MB limit)
+    for src, name, poster_ss in ((t1, "ordnix_trailer1", "4"), (t2, "ordnix_trailer2", "3")):
         subprocess.run([str(FF), "-v", "error", "-y", "-i", str(src), "-vf", "scale=1920:1080:flags=lanczos",
-                        *common, "-b:v", "6M", "-maxrate", "7M", "-bufsize", "12M", "-c:a", "aac", "-b:a", "160k",
+                        *common, "-b:v", "5M", "-maxrate", "6M", "-bufsize", "10M", "-c:a", "aac", "-b:a", "160k",
                         str(out / f"{name}_1080p.mp4")], check=True)
-        subprocess.run([str(FF), "-v", "error", "-y", "-ss", "3", "-i", str(src), "-frames:v", "1",
-                        "-vf", "scale=1280:720:flags=lanczos", str(out / f"{name}_poster.jpg")], check=True)
-    # hero loop: T2's dawn carrier group and the catapult launch, no audio, 720p
-    subprocess.run([str(FF), "-v", "error", "-y", "-ss", "0.6", "-t", "8.8", "-i", str(t2),
-                    "-vf", "scale=1280:720:flags=lanczos,fps=30", "-an", *common, "-crf", "27",
+        subprocess.run([str(FF), "-v", "error", "-y", "-ss", poster_ss, "-i", str(src), "-frames:v", "1",
+                        "-vf", "scale=1280:720:flags=lanczos", "-q:v", "3",
+                        str(out / f"{name}_poster.jpg")], check=True)
+    # New multi-beat ~13s hero montage loop (RTS->FP + Downtown + Apache + Armor Storm), muted 720p30
+    hero_clips = [
+        MEDIA / "store_gifs/gif01_rts_to_fp.mp4",
+        MEDIA / "store_gifs/gif02_downtown_war.mp4",
+        MEDIA / "store_gifs/gif05_apache_gunship.mp4",
+        MEDIA / "store_gifs/gif07_armor_storm.mp4",
+    ]
+    cmd = [str(FF), "-v", "error", "-y"]
+    for c in hero_clips:
+        cmd += ["-i", str(c)]
+    fc = ("".join(f"[{i}:v]scale=1280:720:flags=lanczos,fps=30,setsar=1[v{i}];" for i in range(len(hero_clips)))
+          + "".join(f"[v{i}]" for i in range(len(hero_clips)))
+          + f"concat=n={len(hero_clips)}:v=1:a=0[vout]")
+    subprocess.run([*cmd, "-filter_complex", fc, "-map", "[vout]", "-an", *common, "-crf", "26",
                     str(out / "hero_loop_720p.mp4")], check=True)
-    subprocess.run([str(FF), "-v", "error", "-y", "-ss", "0.7", "-i", str(t2), "-frames:v", "1",
-                    "-vf", "scale=1280:720:flags=lanczos", str(out / "hero_poster.jpg")], check=True)
-    for p in sorted(out.iterdir()):
-        log(f"  {p.name} {round(p.stat().st_size / 1e6, 1)} MB")
+    subprocess.run([str(FF), "-v", "error", "-y", "-ss", "0.2", "-i", str(hero_clips[0]), "-frames:v", "1",
+                    "-vf", "scale=1280:720:flags=lanczos", "-q:v", "3",
+                    str(out / "hero_poster.jpg")], check=True)
+    # 4 lightweight interactive combat-domain loops (2x seamless loop, ~5-8s each, muted 720p30)
+    for stem, src_name in DOMAIN_LOOPS:
+        src = MEDIA / "store_gifs" / src_name
+        subprocess.run([str(FF), "-v", "error", "-y", "-stream_loop", "1", "-i", str(src),
+                        "-vf", "scale=1280:720:flags=lanczos,fps=30", "-an", *common, "-crf", "26",
+                        str(loops_out / f"{stem}.mp4")], check=True)
+        subprocess.run([str(FF), "-v", "error", "-y", "-ss", "0.3", "-i", str(src), "-frames:v", "1",
+                        "-vf", "scale=1280:720:flags=lanczos", "-q:v", "3",
+                        str(loops_out / f"{stem}_poster.jpg")], check=True)
+    for p in sorted(out.rglob("*")):
+        if p.is_file():
+            log(f"  {p.relative_to(out)} {round(p.stat().st_size / 1e6, 2)} MB")
 
 
 if __name__ == "__main__":
     images()
-    fonts()
-    legal()
+    if not (SITE / "assets/css/fonts.css").exists() or "--fonts" in sys.argv:
+        fonts()
+    if "--legal" in sys.argv or not (SITE / "tools/legal_fragments.json").exists():
+        legal()
     presskit()
     if "--video" in sys.argv:
         video()

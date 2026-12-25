@@ -41,13 +41,37 @@
     a.rel = "noopener";
     a.addEventListener("click", () => track("AddToWishlist"));
   });
-  // Reddit links ship hidden; they appear only once config.js names the brand profile (never a guessed account)
-  $$('a[data-link="reddit"]').forEach((a) => {
-    if (!C.redditUrl) return;
-    a.href = C.redditUrl; a.target = "_blank"; a.rel = "noopener"; a.hidden = false;
-    const li = a.closest("li"); if (li) li.hidden = false;
+  // Community links ship hidden unless configured in config.js (never a guessed account)
+  const linkMap = {
+    reddit: C.redditUrl,
+    discord: C.discordUrl,
+    "steam-news": C.steamNewsUrl,
+  };
+  Object.entries(linkMap).forEach(([key, url]) => {
+    if (!url) return;
+    $$(`a[data-link="${key}"]`).forEach((a) => {
+      a.href = url; a.target = "_blank"; a.rel = "noopener"; a.hidden = false;
+      const li = a.closest("li"); if (li) li.hidden = false;
+    });
   });
   $$('a[data-link="steam-community"]').forEach((a) => { if (C.steamCommunityUrl) a.href = C.steamCommunityUrl; a.target = "_blank"; a.rel = "noopener"; });
+
+  // Toggleable seasonal sale ribbon & dynamic CTA labels
+  const sb = C.saleBanner || {};
+  const saleBar = $("#sale-bar");
+  if (sb.active && saleBar) {
+    const badgeEl = $("[data-sale-badge]", saleBar);
+    const textEl = $("[data-sale-text]", saleBar);
+    const ctaEl = $("[data-sale-link]", saleBar);
+    if (badgeEl && sb.badge) badgeEl.textContent = sb.badge;
+    if (textEl && sb.text) textEl.textContent = sb.text;
+    if (ctaEl && sb.cta) ctaEl.textContent = sb.cta;
+    saleBar.hidden = false;
+    if (sb.cta) $$("[data-sale-cta]").forEach((el) => { el.textContent = sb.cta; });
+  } else {
+    if (saleBar) saleBar.hidden = true;
+    $$("[data-sale-chip]").forEach((el) => { el.hidden = true; });
+  }
   $$("[data-support-email]").forEach((el) => {
     if (C.supportEmail) {
       el.hidden = false;
@@ -236,8 +260,8 @@
 
   /* ------------------------------------------------------------ trailers: modal + inline player */
   const TRAILERS = {
-    "1": { src: "ordnix_trailer1_1080p.mp4", poster: "ordnix_trailer1_poster.jpg", title: "TRAILER 01 // THE FRONT", len: "1:04" },
-    "2": { src: "ordnix_trailer2_1080p.mp4", poster: "ordnix_trailer2_poster.jpg", title: "TRAILER 02 // THE FLEET", len: "0:53" },
+    "1": { src: "ordnix_trailer1_1080p.mp4", poster: "ordnix_trailer1_poster.jpg", title: "TRAILER 01 // THEATER & FIRST-PERSON", len: "0:46" },
+    "2": { src: "ordnix_trailer2_1080p.mp4", poster: "ordnix_trailer2_poster.jpg", title: "TRAILER 02 // FLEET & DOWNTOWN", len: "0:39" },
   };
   const videoRoot = document.body.dataset.root || "";
   const setPlayer = (wrap, id, autoplay) => {
@@ -296,6 +320,56 @@
       if (Math.abs(dx) > 50) show(idx + (dx < 0 ? 1 : -1));
       x0 = null;
     });
+  }
+
+  /* ------------------------------------------------------------ interactive combat-domain deck */
+  const deck = $("[data-domain-deck]");
+  if (deck) {
+    const DOMAINS = {
+      rts: {
+        src: "loop_rts_fp.mp4", poster: "loop_rts_fp_poster.jpg", tag: "RTS ↔ FIRST-PERSON",
+        kicker: "Instant direct control", title: "Command the front. Then pull the trigger yourself.",
+        desc: "Zoom smoothly from NATO theater command over 100v100 formations straight into the turret, cockpit, goggles, or periscope of any individual unit — with zero loading screen.",
+        pills: ["Tanks & IFVs", "Infantry CQB", "Apaches & Jets", "FPV Drones", "Subs & Ships"],
+      },
+      downtown: {
+        src: "loop_downtown.mp4", poster: "loop_downtown_poster.jpg", tag: "MULTI-STOREY URBAN",
+        kicker: "Downtown warfare", title: "Fight through skyscrapers, streets and fortifications.",
+        desc: "Multi-storey urban districts with mid-block cover, HESCO bunkers, dragon's teeth, tank traps, and armor lanes that force real combined-arms clearing.",
+        pills: ["Multi-storey cover", "15 PBR fort props", "Urban canyons", "Dynamic trenches"],
+      },
+      air: {
+        src: "loop_air.mp4", poster: "loop_air_poster.jpg", tag: "AIR & STEALTH",
+        kicker: "Six generations of air power", title: "Real airframes, real physics, real air defense.",
+        desc: "Pilot AH-64E Apaches between skyscrapers or task 5th-gen F-35s and F-16C Block 70 Vipers through volumetric cloud decks and live SAM envelopes. Tactical nuclear release carries real counterplay.",
+        pills: ["AH-64E Apache", "F-35 / F-16C", "Volumetric clouds", "EW & counterplay"],
+      },
+      naval: {
+        src: "loop_naval.mp4", poster: "loop_naval_poster.jpg", tag: "NAVAL & SUBMARINES",
+        kicker: "Blue-water theater", title: "Carriers, destroyers and submarines on the same front.",
+        desc: "Launch jets off carrier catapults, track surface fleets in dynamic ocean swells, and fire torpedoes from periscope depth while the land war rages ashore.",
+        pills: ["Carrier ops", "Periscope torpedoes", "Fleet air defense", "Cross-domain war"],
+      },
+    };
+    const v = $("video", deck), tag = $("[data-domain-tag]", deck), kicker = $("[data-domain-kicker]", deck);
+    const title = $("[data-domain-title]", deck), desc = $("[data-domain-desc]", deck), pills = $("[data-domain-pills]", deck);
+    const selectDomain = (key, autoplay) => {
+      const d = DOMAINS[key]; if (!d) return;
+      $$("[data-domain]", deck).forEach((b) => b.setAttribute("aria-selected", String(b.dataset.domain === key)));
+      if (v) {
+        v.poster = videoRoot + "assets/video/loops/" + d.poster;
+        v.src = videoRoot + "assets/video/loops/" + d.src;
+        if (!reduced && autoplay) v.play().catch(() => {});
+        else if (reduced) { v.removeAttribute("autoplay"); v.pause(); }
+      }
+      if (tag) tag.textContent = d.tag;
+      if (kicker) kicker.textContent = d.kicker;
+      if (title) title.textContent = d.title;
+      if (desc) desc.textContent = d.desc;
+      if (pills) pills.innerHTML = d.pills.map((p) => `<span>${p}</span>`).join("");
+    };
+    $$("[data-domain]", deck).forEach((b) => b.addEventListener("click", () => selectDomain(b.dataset.domain, true)));
+    selectDomain("rts", !reduced);
   }
 
   /* ------------------------------------------------------------ FAQ: search + categories + deep links */
@@ -406,27 +480,33 @@
     const CMDS = {
       help: () => print([
         "<span class='hi'>COMMANDS</span>",
-        "  sitrep            the war in five lines",
-        "  wishlist          open ORDNIX on Steam",
+        "  sitrep            build 6.6.11 live status",
+        "  play | wishlist   open ORDNIX on Steam (75% off Winter Sale)",
         "  trailer [1|2]     play a trailer",
+        "  armoury           3D hangar upgrades & skins",
         "  nations | modes   the order of battle",
-        "  ranked            what the ladder asks of you",
-        "  specs             system requirements",
+        "  ranked            ranked beta & ladder rules",
+        "  specs             Windows & Linux requirements",
+        "  updates           latest Steam patch notes",
         "  faq &lt;words&gt;       search the support FAQ",
         "  game | media | support | press | legal | home",
-        "  reddit | steam    community channels",
+        "  discord | reddit | steam   community channels",
         "  clear | exit",
       ].join("\n")),
-      sitrep: () => print("ORDNIX // COMMAND ONE FRONT OF WORLD WAR 3\n8 nations · 56 unit types per nation · 15 maps · 4 biomes · 5 victory conditions\n1v1 duels to 100v100 wars on a deterministic lockstep simulation\nRanked 6v6 · seven tiers · eight-week seasons · replays re-fight the battle\nSTATUS: COMING SOON — STEAM EARLY ACCESS"),
+      sitrep: () => print("ORDNIX // BUILD 6.6.11 · LIVE ON STEAM EARLY ACCESS (WIN & NATIVE LINUX)\n8 nations · 21 hero vehicle classes · 9 Dynamic World Theaters · 1v1 to 100v100\nInstant First-Person direct control · Live 3D Armoury (6,400+ upgrades, 768 skins)\n6-region Multiplayer Beta live (Win–Linux cross-play) · Deterministic Rust + Bevy\nSTATUS: LIVE NOW — 75% OFF STEAM WINTER SALE THROUGH JAN 4"),
+      play: () => { print("Opening Steam…"); window.open(steamHref("console"), "_blank", "noopener"); track("AddToWishlist"); },
       wishlist: () => { print("Opening Steam…"); window.open(steamHref("console"), "_blank", "noopener"); track("AddToWishlist"); },
+      armoury: () => print("THE 3D ARMOURY (LIVE)\n6,400+ deterministic hardware upgrades across 10 subsystems & 768 skins.\nSeparate SK-CR (Skirmish) and MP-CR (Multiplayer) economies on a live 3D hangar deck."),
+      updates: () => window.open(C.steamNewsUrl || "https://store.steampowered.com/news/app/5121840/", "_blank", "noopener"),
       trailer: (a) => { const id = a[0] === "2" ? "2" : "1"; if (tdlg) { con.close(); setPlayer(tdlg, id, true); tdlg.showModal(); } else go("media/#trailers"); },
-      nations: () => print("US · UK · CANADA · TURKEY · RUSSIA · CHINA · SOUTH KOREA · NORTH KOREA\nReal rosters with real gaps: Canada fields no MLRS, the UK's deterrent rides the boats,\nNorth Korea brings mass and the arsenal."),
-      modes: () => print("SKIRMISH vs AI (duel to 100v100) · DUEL PRACTICE · QUICK MATCH · RANKED 6v6 · CUSTOM LOBBIES · REPLAYS"),
-      ranked: () => print("RANKED 6v6 CONQUEST — twelve human commanders.\nUnlocks at 250 rated XP (the first Quick win of any day pays it) or any prior ranked game.\nWindows platform security: Secure Boot, TPM, Memory Integrity, Kernel DMA Protection.\nRun the checker: <a href='" + root + "support/#eligibility'>support/#eligibility</a>"),
-      specs: () => print("MIN  Windows 10 64-bit · quad-core ~3 GHz · 8 GB RAM · Vulkan 1.2 / DX12 GPU with 2 GB (GTX 960 / RX 470)\nREC  Windows 10/11 64-bit · 6-core · 16 GB RAM · GTX 1660 / RX 5600 XT (6 GB) or better\nSSD recommended · 1 GB storage · broadband for online play"),
+      nations: () => print("US · UK · CANADA · TURKEY · RUSSIA · CHINA · SOUTH KOREA · NORTH KOREA\nReal rosters with real gaps, plus 21 complete hero vehicle classes."),
+      modes: () => print("SKIRMISH vs AI (1v1 to 100v100) · DUEL PRACTICE · MULTIPLAYER BETA (6-region mesh, Win/Linux)\nRANKED 6v6, ZOMBIES & AI MODEL BATTLES: locked during Beta · BATTLE ARCHIVE replays"),
+      ranked: () => print("RANKED 6v6 CONQUEST — twelve human commanders (currently locked during Multiplayer Beta).\nPlanned unlock at 250 rated XP, seven tiers IRON to WARLORD, eight-week seasons.\nWindows platform security: Secure Boot, TPM, Memory Integrity, Kernel DMA Protection.\nRun the checker: <a href='" + root + "support/#eligibility'>support/#eligibility</a>"),
+      specs: () => print("OS   Windows 10/11 64-bit OR Native Linux (64-bit, GLIBC 2.39+)\nMIN  Quad-core ~3 GHz · 8 GB RAM · Vulkan 1.2 / DX12 GPU with 2 GB (GTX 960 / RX 470)\nREC  6-core · 16 GB RAM · GTX 1660 / RX 5600 XT (6 GB) or better\nSSD recommended · 1 GB storage · broadband for online play"),
       faq: (a) => go("support/?q=" + encodeURIComponent(a.join(" ")) + "#faq"),
       game: () => go("game/"), media: () => go("media/"), support: () => go("support/"), press: () => go("press/"),
       legal: () => go("legal/"), home: () => go(""),
+      discord: () => C.discordUrl ? window.open(C.discordUrl, "_blank", "noopener") : print("Discord link not configured.", "sys"),
       reddit: () => C.redditUrl ? window.open(C.redditUrl, "_blank", "noopener") : print("The Reddit channel is being set up. Type <span class='hi'>steam</span> for the community hub.", "sys"),
       steam: () => window.open(C.steamCommunityUrl, "_blank", "noopener"),
       launch: () => print("<span class='hi'>AUTHENTICATION REQUIRED.</span> Nuclear release is a decision with a cost:\nboth sides get the warning — scatter, intercept the bomber, or break the command link."),

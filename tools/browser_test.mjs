@@ -62,8 +62,8 @@ async function go(path, settle = 1800) {
 }
 async function shot(name, full = false) {
   if (full) {
-    await ev(`document.getElementById('boot')?.remove(); document.querySelectorAll('.reveal').forEach(e=>e.classList.add('in')); 1`);
-    await sleep(900);
+    await ev(`document.getElementById('boot')?.remove(); document.querySelectorAll('.reveal').forEach(e=>e.classList.add('in')); document.querySelectorAll('img[loading="lazy"]').forEach(i=>i.loading='eager'); Promise.all([...document.images].map(i=>i.complete?1:new Promise(r=>{i.addEventListener('load',r,{once:true});i.addEventListener('error',r,{once:true});setTimeout(r,3000)})))`);
+    await sleep(600);
   }
   const params = { format: "jpeg", quality: 72 };
   if (full) {
@@ -86,7 +86,9 @@ check("UTC clock ticking", await ev(`/^\\d\\d:\\d\\d:\\d\\dZ$/.test(document.que
 const heroHref = await ev(`document.querySelector('a[data-steam=hero]').href`);
 check("hero Steam link carries site UTM", heroHref.includes("utm_source=ordnix_site") && heroHref.includes("utm_content=hero"), heroHref);
 check("Steam links open in a new tab", await ev(`[...document.querySelectorAll('a[data-steam]')].every(a=>a.target==='_blank'&&a.rel.includes('noopener'))`));
-check("Reddit links hidden while unconfigured", await ev(`[...document.querySelectorAll('a[data-link=reddit]')].every(a=>a.offsetParent===null)`));
+check("Reddit links visible when configured", await ev(`[...document.querySelectorAll('a[data-link=reddit]')].some(a=>a.offsetParent!==null && a.href.includes('/user/ORDNIX/'))`));
+check("Discord links visible when configured", await ev(`[...document.querySelectorAll('a[data-link=discord]')].some(a=>a.offsetParent!==null && a.href.includes('discord.gg/'))`));
+check("sale ribbon visible with Steam UTM", await ev(`(()=>{const b=document.getElementById('sale-bar'),a=document.querySelector('[data-steam=sale-banner]');return !!b && !b.hidden && !!a && a.href.includes('utm_content=sale-banner')})()`));
 check("consent banner hidden with no pixel id", await ev(`!document.getElementById('consent').classList.contains('show')`));
 check("privacy-choices button hidden with no pixel id", await ev(`document.querySelector('[data-privacy-choices]').hidden`));
 await shot("d_home_hero");
@@ -99,11 +101,11 @@ check("dropdown closes on outside click", await ev(`!document.getElementById('dd
 // trailer modal
 await ev(`document.querySelector('.hero [data-trailer="1"]').click(); 1`); await sleep(2500);
 check("trailer dialog opens", await ev(`document.getElementById('trailer-dialog').open`));
-check("trailer 1 loads (metadata)", await ev(`(()=>{const v=document.querySelector('#trailer-dialog video');return v.src.endsWith('ordnix_trailer1_1080p.mp4') && v.readyState>=1 && Math.round(v.duration)===64})()`),
+check("trailer 1 loads (metadata)", await ev(`(()=>{const v=document.querySelector('#trailer-dialog video');return v.src.endsWith('ordnix_trailer1_1080p.mp4') && v.readyState>=1 && Math.round(v.duration)===46})()`),
   await ev(`(()=>{const v=document.querySelector('#trailer-dialog video');return v.src.split('/').pop()+' rs='+v.readyState+' dur='+v.duration})()`));
 await shot("d_trailer_modal");
 await ev(`document.querySelector('#trailer-dialog [data-tab="2"]').click(); 1`); await sleep(2000);
-check("trailer tab 2 switches inside the dialog", await ev(`(()=>{const v=document.querySelector('#trailer-dialog video');return v.src.endsWith('ordnix_trailer2_1080p.mp4') && Math.round(v.duration)===53})()`));
+check("trailer tab 2 switches inside the dialog", await ev(`(()=>{const v=document.querySelector('#trailer-dialog video');return v.src.endsWith('ordnix_trailer2_1080p.mp4') && Math.round(v.duration)===39})()`));
 await ev(`document.querySelector('#trailer-dialog .close-btn').click(); 1`); await sleep(300);
 check("trailer dialog closes and pauses", await ev(`!document.getElementById('trailer-dialog').open && document.querySelector('#trailer-dialog video').paused`));
 // lightbox
@@ -113,14 +115,18 @@ await ev(`document.getElementById('lightbox').dispatchEvent(new KeyboardEvent('k
 check("lightbox arrow key advances", (await ev(`document.querySelector('#lightbox [data-count]').textContent`)) === "02 / 06");
 await shot("d_lightbox");
 await ev(`document.getElementById('lightbox').close(); 1`);
+// interactive domain switcher
+await ev(`document.querySelector('[data-domain-deck]').scrollIntoView({block:'center'}); document.querySelector('[data-domain="air"]').click(); 1`); await sleep(800);
+check("domain deck switches video and active tab", await ev(`document.querySelector('[data-domain="air"]').getAttribute('aria-selected')==='true' && document.querySelector('[data-domain-deck] video').src.endsWith('loop_air.mp4') && document.querySelector('[data-domain-tag]').textContent==='AIR & STEALTH'`));
+await ev(`document.querySelector('[data-domain="rts"]').click(); 1`); await sleep(400);
 // console
 await ev(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'\`',bubbles:true})); 1`); await sleep(300);
 check("console opens on backtick", await ev(`document.getElementById('console').open`));
-for (const cmd of ["help", "sitrep", "ranked", "reddit", "bogus"]) {
+for (const cmd of ["help", "sitrep", "armoury", "ranked", "bogus"]) {
   await ev(`(()=>{const i=document.querySelector('.console-in input'); i.value=${JSON.stringify(cmd)}; i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})); return 1})()`);
 }
 const conText = await ev(`document.querySelector('.console-out').textContent`);
-check("console runs commands", conText.includes("COMMANDS") && conText.includes("STATUS: COMING SOON") && conText.includes("Unknown command: bogus") && conText.includes("being set up"));
+check("console runs commands", conText.includes("COMMANDS") && conText.includes("BUILD 6.6.11") && conText.includes("6,400+") && conText.includes("Unknown command: bogus"));
 await shot("d_console");
 await ev(`document.getElementById('console').close(); 1`);
 await ev(`document.querySelector('.gallery.small').scrollIntoView(); 1`); await sleep(1500);
@@ -133,7 +139,7 @@ await shot("d_home_full", true);
 await go("/game/"); await shot("d_game_full", true);
 await go("/media/"); await sleep(800);
 check("inline player loads trailer 1", await ev(`(()=>{const v=document.querySelector('[data-player] video');return v.src.endsWith('ordnix_trailer1_1080p.mp4')})()`));
-check("media gallery has 14 shots", (await ev(`document.querySelectorAll('.gallery .shot').length`)) === 14);
+check("media gallery has 16 shots", (await ev(`document.querySelectorAll('.gallery .shot').length`)) === 16);
 await shot("d_media_full", true);
 
 await go("/support/");
@@ -154,8 +160,8 @@ await go("/support/");
 check("checker state persisted across reload", (await ev(`document.querySelector('.verdict .state').textContent`)) === "RANKED: 1 CHECK OPEN");
 await go("/support/?q=family");
 check("?q= prefill filters the FAQ", await ev(`document.getElementById('faq-search').value==='family' && !document.getElementById('q-family-sharing').hidden && document.getElementById('q-price').hidden`));
-await go("/support/#q-ranked-unlock", 1200);
-check("FAQ deep link opens its answer", await ev(`document.getElementById('q-ranked-unlock').open`));
+await go("/support/#q-armoury", 1200);
+check("FAQ deep link opens its answer", await ev(`document.getElementById('q-armoury').open`));
 
 await go("/press/"); await shot("d_press_full", true);
 await go("/play/?utm_source=reddit&utm_medium=paid_social&utm_campaign=cs_wishlist_2609&utm_content=navy_launch&utm_term=strat");
@@ -204,6 +210,9 @@ await go("/support/#eligibility", 1500); await shot("m_checker");
 await go("/support/"); check("no horizontal overflow on phone (support)", await ev(`document.documentElement.scrollWidth<=390`)); await shot("m_support_full", true);
 await go("/legal/eula/"); check("no horizontal overflow on phone (eula)", await ev(`document.documentElement.scrollWidth<=390`));
 await go("/play/"); check("no horizontal overflow on phone (play)", await ev(`document.documentElement.scrollWidth<=390`)); await shot("m_play_full", true);
+await go("/game/"); check("no horizontal overflow on phone (game)", await ev(`document.documentElement.scrollWidth<=390`));
+await go("/media/"); check("no horizontal overflow on phone (media)", await ev(`document.documentElement.scrollWidth<=390`));
+await go("/press/"); check("no horizontal overflow on phone (press)", await ev(`document.documentElement.scrollWidth<=390`), String(await ev(`document.documentElement.scrollWidth`)));
 
 writeFileSync(`${OUT}/results.txt`, results.join("\n") + "\n\nLOGS:\n" + logs.join("\n") + "\n");
 console.log(results.join("\n"));
