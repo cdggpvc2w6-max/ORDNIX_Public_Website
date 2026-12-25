@@ -11,8 +11,10 @@ window.ORDNIX_CONFIG = {
   saleBanner: {
     active: true,
     badge: "WINTER SALE · 75% OFF",
+    badgeShort: "75% OFF",
     text: "Save 75% on Steam Early Access through Jan 4 — Build 6.6.11 live on Windows & Native Linux",
-    cta: "Get on Steam · 75% Off",
+    cta: "Get on Steam · $6.24",
+    heroCta: "Deploy on Steam · $6.24",
     regularPrice: "$24.99",
     salePrice: "$6.24",
     endIso: "2027-01-04T18:00:00Z"

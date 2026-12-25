@@ -56,18 +56,12 @@
   });
   $$('a[data-link="steam-community"]').forEach((a) => { if (C.steamCommunityUrl) a.href = C.steamCommunityUrl; a.target = "_blank"; a.rel = "noopener"; });
 
-  // Toggleable seasonal sale ribbon, live countdown, price anchors & dynamic CTA labels
+  // Toggleable seasonal sale labels, floating crimson micro-badge, live countdown & price anchors
   const sb = C.saleBanner || {};
-  const saleBar = $("#sale-bar");
-  if (sb.active && saleBar) {
-    const badgeEl = $("[data-sale-badge]", saleBar);
-    const textEl = $("[data-sale-text]", saleBar);
-    const ctaEl = $("[data-sale-link]", saleBar);
-    if (badgeEl && sb.badge) badgeEl.textContent = sb.badge;
-    if (textEl && sb.text) textEl.textContent = sb.text;
-    if (ctaEl && sb.cta) ctaEl.textContent = sb.cta;
-    saleBar.hidden = false;
+  if (sb.active) {
     if (sb.cta) $$("[data-sale-cta]").forEach((el) => { el.textContent = sb.cta; });
+    if (sb.heroCta) $$("[data-sale-hero-cta]").forEach((el) => { el.textContent = sb.heroCta; });
+    if (sb.badgeShort) $$("[data-sale-badge-float]").forEach((el) => { el.textContent = sb.badgeShort; el.hidden = false; });
     if (sb.regularPrice) $$("[data-price-regular]").forEach((el) => { el.textContent = sb.regularPrice; });
     if (sb.salePrice) $$("[data-price-sale]").forEach((el) => { el.textContent = sb.salePrice; });
     const timers = $$("[data-countdown]");
@@ -90,8 +84,8 @@
       setInterval(tickSale, 1000);
     }
   } else {
-    if (saleBar) saleBar.hidden = true;
-    $$("[data-sale-chip], [data-sale-block], [data-countdown]").forEach((el) => { el.hidden = true; });
+    $$("[data-sale-badge-float], [data-sale-block], [data-countdown]").forEach((el) => { el.hidden = true; });
+    $$("[data-sale-hero-cta], [data-sale-cta]").forEach((el) => { el.textContent = "Play on Steam"; });
   }
   $$("[data-support-email]").forEach((el) => {
     if (C.supportEmail) {
@@ -640,19 +634,31 @@
     window.addEventListener("scroll", onDoc, { passive: true }); onDoc();
   }
 
-  /* ------------------------------------------------------------ boot sequence (home, once per session) */
-  const boot = $("#boot");
-  if (boot) {
-    if (reduced || ss.get("ordnix_booted")) boot.remove();
-    else {
-      ss.set("ordnix_booted", "1");
-      const end = () => { boot.classList.add("done"); setTimeout(() => boot.remove(), 500); };
-      const lines = $$("[data-bootline]", boot);
-      lines.forEach((l, i) => { l.style.opacity = "0"; setTimeout(() => l.style.opacity = "1", 80 + i * 110); });
-      setTimeout(end, 750);
-      boot.addEventListener("click", end);
-      window.addEventListener("keydown", end, { once: true });
-    }
+  /* ------------------------------------------------------------ floating spatial glass hero dock */
+  const heroDock = $("[data-hero-dock]");
+  const heroVideo = $(".hero-media video");
+  if (heroDock && heroVideo) {
+    const DOCK_MEDIA = {
+      rts: { src: "loops/loop_rts_fp.mp4", poster: "loops/loop_rts_fp_poster.jpg" },
+      urban: { src: "loops/loop_downtown.mp4", poster: "loops/loop_downtown_poster.jpg" },
+      airnaval: { src: "loops/loop_air_naval.mp4", poster: "loops/loop_air_naval_poster.jpg" },
+    };
+    const tiles = $$("[data-hero-tile]", heroDock);
+    const inds = $$("[data-dock-ind]", heroDock);
+    const switchHero = (key) => {
+      const m = DOCK_MEDIA[key]; if (!m) return;
+      tiles.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.heroTile === key)));
+      inds.forEach((i) => i.classList.toggle("on", i.dataset.dockInd === key));
+      heroVideo.classList.add("swapping");
+      const done = () => heroVideo.classList.remove("swapping");
+      heroVideo.poster = videoRoot + "assets/video/" + m.poster;
+      heroVideo.src = videoRoot + "assets/video/" + m.src;
+      heroVideo.addEventListener("loadeddata", done, { once: true });
+      setTimeout(done, 450);
+      if (!reduced) heroVideo.play().catch(() => {});
+      else { heroVideo.removeAttribute("autoplay"); heroVideo.pause(); }
+    };
+    tiles.forEach((t) => t.addEventListener("click", () => switchHero(t.dataset.heroTile)));
   }
 
   /* ------------------------------------------------------------ command console (` or Ctrl+K) */

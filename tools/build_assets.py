@@ -48,13 +48,13 @@ SHOTS = [  # file name in MEDIA/screenshots_steam, caption
     ("ss16_warfare_100v100_8k.jpg", "Full 100v100 combined-arms battle across a Dynamic World Theater."),
 ]
 
-DOMAIN_LOOPS = [  # output stem, source clip in MEDIA/store_gifs
-    ("loop_rts_fp", "gif01_rts_to_fp.mp4"),
-    ("loop_downtown", "gif06_downtown_cqb.mp4"),
-    ("loop_armor", "gif07_armor_storm.mp4"),
-    ("loop_air", "gif04_f35_clouds.mp4"),
-    ("loop_nuke", "gif03_nuke_detonation.mp4"),
-    ("loop_naval", "gif08_naval_torpedo.mp4"),
+DOMAIN_LOOPS = [  # output stem, clip in MEDIA/clips_mezz (native 8K 60fps), start, duration
+    ("loop_rts_fp", "c06_rts_to_fp.mp4", "0.3", "4.0"),
+    ("loop_downtown", "c07_dt_cqb_inf.mp4", "0.3", "4.0"),
+    ("loop_armor", "c05_armor_duel.mp4", "0.3", "4.0"),
+    ("loop_air", "c03_f35_clouds.mp4", "0.2", "4.2"),
+    ("loop_nuke", "c02_nuke_blast.mp4", "4.8", "4.5"),
+    ("loop_naval", "c11_sub_torp.mp4", "0.3", "4.0"),
 ]
 
 
@@ -72,14 +72,16 @@ def images():
     for i, (fname, cap) in enumerate(SHOTS, 1):
         src = MEDIA / "screenshots_steam" / fname
         im = Image.open(src).convert("RGB")
-        big = im.resize((1920, 1080), Image.LANCZOS)
+        uhd = im if im.size == (3840, 2160) else im.resize((3840, 2160), Image.LANCZOS)
+        qhd = im.resize((2560, 1440), Image.LANCZOS)
+        thumb = im.resize((1280, 720), Image.LANCZOS)
         name = f"shot{i:02d}"
-        big.save(out / f"{name}.webp", "WEBP", quality=84, method=6)
-        big.save(out / f"{name}.jpg", "JPEG", quality=86, optimize=True, progressive=True)  # fallback + press kit
-        big.resize((640, 360), Image.LANCZOS).save(out / f"{name}_thumb.webp", "WEBP", quality=78, method=6)
-        manifest.append({"id": name, "caption": cap, "w": 1920, "h": 1080})
+        uhd.save(out / f"{name}.webp", "WEBP", quality=85, method=6)
+        qhd.save(out / f"{name}.jpg", "JPEG", quality=86, optimize=True, progressive=True)  # fallback + press kit
+        thumb.save(out / f"{name}_thumb.webp", "WEBP", quality=84, method=6)
+        manifest.append({"id": name, "caption": cap, "w": 3840, "h": 2160})
     (SITE / "assets/js/shots.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
-    log("shots:", len(manifest))
+    log("shots:", len(manifest), "(4K 3840x2160 webp, QHD jpg, HD 1280x720 thumbs)")
 
     brand = SITE / "assets/img/brand"
     brand.mkdir(parents=True, exist_ok=True)
@@ -106,9 +108,15 @@ def images():
     top = max(0, (sh - 630) // 2)
     card.crop((0, top, 1200, top + 630)).save(SITE / "assets/img/og_card.jpg", "JPEG", quality=88, optimize=True)
     hero = Image.open(MEDIA / "capsules/library_hero_3840x1240.png").convert("RGB")
-    hero.resize((2400, 775), Image.LANCZOS).save(SITE / "assets/img/hero_panorama.webp", "WEBP", quality=82, method=6)
-    hero.resize((2400, 775), Image.LANCZOS).save(SITE / "assets/img/hero_panorama.jpg", "JPEG", quality=84, optimize=True)
-    log("brand, icons, og card, panorama")
+    hero.save(SITE / "assets/img/hero_panorama.webp", "WEBP", quality=84, method=6)
+    hero.resize((2560, 827), Image.LANCZOS).save(SITE / "assets/img/hero_panorama.jpg", "JPEG", quality=86, optimize=True)
+    # 4K sunlit F-35 hero poster (matches Hybrid D luminous daylight tone)
+    f35 = Image.open(MEDIA / "screenshots_steam/ss05_f35_volumetric_clouds_8k.jpg").convert("RGB")
+    vid_dir = SITE / "assets/video"
+    vid_dir.mkdir(parents=True, exist_ok=True)
+    (f35 if f35.size == (3840, 2160) else f35.resize((3840, 2160), Image.LANCZOS)).save(vid_dir / "hero_poster.webp", "WEBP", quality=84, method=6)
+    f35.resize((1920, 1080), Image.LANCZOS).save(vid_dir / "hero_poster.jpg", "JPEG", quality=88, optimize=True, progressive=True)
+    log("brand, icons, og card, 4K panorama, 4K hero poster")
 
 
 FONTS = {  # family param -> local file prefix
@@ -247,7 +255,7 @@ def presskit():
     log("press kit:", round(z.stat().st_size / 1e6, 1), "MB")
 
 
-def video(loops_only=False):
+def video(loops_only=False, maxres=False):
     out = SITE / "assets/video"
     loops_out = out / "loops"
     out.mkdir(parents=True, exist_ok=True)
@@ -255,51 +263,73 @@ def video(loops_only=False):
     t1 = MEDIA / "trailers_steam/ordnix_trailer1_1080p60_steam.mp4"
     t2 = MEDIA / "trailers_steam/ordnix_trailer2_1080p60_steam.mp4"
     common = ["-c:v", "libx264", "-profile:v", "high", "-preset", "medium", "-pix_fmt", "yuv420p", "-movflags", "+faststart"]
-    if not loops_only:
-        # Both Dec 14 trailers: 1080p60 capped around 5 Mbps (well under GitHub's 100 MB limit)
-        for src, name, poster_ss in ((t1, "ordnix_trailer1", "4"), (t2, "ordnix_trailer2", "3")):
+    if not loops_only and not maxres:
+        for src, name in ((t1, "ordnix_trailer1"), (t2, "ordnix_trailer2")):
             subprocess.run([str(FF), "-v", "error", "-y", "-i", str(src), "-vf", "scale=1920:1080:flags=lanczos",
                             *common, "-b:v", "5M", "-maxrate", "6M", "-bufsize", "10M", "-c:a", "aac", "-b:a", "160k",
                             str(out / f"{name}_1080p.mp4")], check=True)
-            subprocess.run([str(FF), "-v", "error", "-y", "-ss", poster_ss, "-i", str(src), "-frames:v", "1",
-                            "-vf", "scale=1280:720:flags=lanczos", "-q:v", "3",
-                            str(out / f"{name}_poster.jpg")], check=True)
-    # 6-beat cinematic HUD-cropped hero montage loop, muted 720p30
-    hero_clips = [
-        MEDIA / "store_gifs/gif02_downtown_war.mp4",
-        MEDIA / "store_gifs/gif04_f35_clouds.mp4",
-        MEDIA / "store_gifs/gif05_apache_gunship.mp4",
-        MEDIA / "store_gifs/gif07_armor_storm.mp4",
-        MEDIA / "store_gifs/gif03_nuke_detonation.mp4",
-        MEDIA / "store_gifs/gif08_naval_torpedo.mp4",
+    # Full 1920x1080 crisp trailer posters
+    for src, name, poster_ss in ((t1, "ordnix_trailer1", "4"), (t2, "ordnix_trailer2", "3")):
+        subprocess.run([str(FF), "-v", "error", "-y", "-ss", poster_ss, "-i", str(src), "-frames:v", "1",
+                        "-vf", "scale=1920:1080:flags=lanczos", "-q:v", "2",
+                        str(out / f"{name}_poster.jpg")], check=True)
+    # Remove legacy 720p hero loop
+    old_hero = out / "hero_loop_720p.mp4"
+    if old_hero.exists():
+        old_hero.unlink()
+    # 8K-supersampled 1080p60 4-beat hero montage (4% crop to eliminate tiny edge HUD bars)
+    hero_beats = [
+        (MEDIA / "clips_mezz/c03_f35_clouds.mp4", "0.2", "3.8"),
+        (MEDIA / "clips_mezz/c01_dt_skyline.mp4", "0.0", "3.6"),
+        (MEDIA / "clips_mezz/c05_armor_duel.mp4", "0.4", "3.2"),
+        (MEDIA / "clips_mezz/c09_cv_dawn.mp4", "0.2", "3.4"),
     ]
     cmd = [str(FF), "-v", "error", "-y"]
-    for c in hero_clips:
-        cmd += ["-i", str(c)]
-    fc = ("".join(f"[{i}:v]scale=1360:765:flags=lanczos,crop=1280:720,fps=30,setsar=1[v{i}];" for i in range(len(hero_clips)))
-          + "".join(f"[v{i}]" for i in range(len(hero_clips)))
-          + f"concat=n={len(hero_clips)}:v=1:a=0[vout]")
-    subprocess.run([*cmd, "-filter_complex", fc, "-map", "[vout]", "-an", *common, "-crf", "26",
-                    str(out / "hero_loop_720p.mp4")], check=True)
-    subprocess.run([str(FF), "-v", "error", "-y", "-ss", "0.8", "-i", str(hero_clips[0]), "-frames:v", "1",
-                    "-vf", "scale=1360:765:flags=lanczos,crop=1280:720", "-q:v", "3",
-                    str(out / "hero_poster.jpg")], check=True)
-    # 6 lightweight interactive combat-domain loops (2x seamless loop, muted 720p30)
-    for stem, src_name in DOMAIN_LOOPS:
-        src = MEDIA / "store_gifs" / src_name
-        subprocess.run([str(FF), "-v", "error", "-y", "-stream_loop", "1", "-i", str(src),
-                        "-vf", "scale=1280:720:flags=lanczos,fps=30", "-an", *common, "-crf", "26",
+    for src, ss, dur in hero_beats:
+        cmd += ["-ss", ss, "-t", dur, "-i", str(src)]
+    fc = ("".join(f"[{i}:v]scale=2000:1125:flags=lanczos,crop=1920:1080,fps=60,setsar=1[v{i}];" for i in range(len(hero_beats)))
+          + "".join(f"[v{i}]" for i in range(len(hero_beats)))
+          + f"concat=n={len(hero_beats)}:v=1:a=0[vout]")
+    subprocess.run([*cmd, "-filter_complex", fc, "-map", "[vout]", "-an", *common,
+                    "-crf", "22", "-maxrate", "9M", "-bufsize", "16M",
+                    str(out / "hero_loop_1080p.mp4")], check=True)
+    # 6 interactive domain loops — native 8K -> 1080p60
+    for stem, src_name, ss, dur in DOMAIN_LOOPS:
+        src = MEDIA / "clips_mezz" / src_name
+        subprocess.run([str(FF), "-v", "error", "-y", "-ss", ss, "-t", dur, "-i", str(src),
+                        "-vf", "scale=1920:1080:flags=lanczos,fps=60,setsar=1", "-an", *common,
+                        "-crf", "22", "-maxrate", "8M", "-bufsize", "14M",
                         str(loops_out / f"{stem}.mp4")], check=True)
-        subprocess.run([str(FF), "-v", "error", "-y", "-ss", "0.3", "-i", str(src), "-frames:v", "1",
-                        "-vf", "scale=1280:720:flags=lanczos", "-q:v", "3",
+        subprocess.run([str(FF), "-v", "error", "-y", "-ss", "0.3", "-i", str(loops_out / f"{stem}.mp4"),
+                        "-frames:v", "1", "-q:v", "2",
                         str(loops_out / f"{stem}_poster.jpg")], check=True)
+    # Dock Tile 3 loop: Air & Naval (F-35 clouds + carrier dawn ops, 4% HUD-clean crop, 1080p60)
+    an_beats = [
+        (MEDIA / "clips_mezz/c03_f35_clouds.mp4", "0.2", "3.8"),
+        (MEDIA / "clips_mezz/c09_cv_dawn.mp4", "0.2", "3.6"),
+    ]
+    cmd = [str(FF), "-v", "error", "-y"]
+    for src, ss, dur in an_beats:
+        cmd += ["-ss", ss, "-t", dur, "-i", str(src)]
+    fc = ("".join(f"[{i}:v]scale=2000:1125:flags=lanczos,crop=1920:1080,fps=60,setsar=1[v{i}];" for i in range(len(an_beats)))
+          + "[v0][v1]concat=n=2:v=1:a=0[vout]")
+    subprocess.run([*cmd, "-filter_complex", fc, "-map", "[vout]", "-an", *common,
+                    "-crf", "22", "-maxrate", "8M", "-bufsize", "14M",
+                    str(loops_out / "loop_air_naval.mp4")], check=True)
+    subprocess.run([str(FF), "-v", "error", "-y", "-ss", "0.4", "-i", str(loops_out / "loop_air_naval.mp4"),
+                    "-frames:v", "1", "-q:v", "2",
+                    str(loops_out / "loop_air_naval_poster.jpg")], check=True)
     for p in sorted(out.rglob("*")):
         if p.is_file():
             log(f"  {p.relative_to(out)} {round(p.stat().st_size / 1e6, 2)} MB")
 
 
 if __name__ == "__main__":
-    if "--loops" in sys.argv:
+    if "--maxres" in sys.argv:
+        images()
+        presskit()
+        video(maxres=True)
+    elif "--loops" in sys.argv:
         video(loops_only=True)
     else:
         images()

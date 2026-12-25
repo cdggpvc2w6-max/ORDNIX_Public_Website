@@ -237,17 +237,6 @@ def head(title, desc, path, root, noindex=False, extra=""):
 {extra}</head>"""
 
 
-def sale_ribbon():
-    return f"""<div class="sale-bar" id="sale-bar" role="region" aria-label="Steam Winter Sale promotion">
-  <div class="sale-inner">
-    <span class="sale-badge" data-sale-badge>WINTER SALE · 75% OFF</span>
-    <span class="sale-text" data-sale-text>Save 75% on Steam Early Access through Jan 4 — Build 6.6.11 live on Windows &amp; Native Linux</span>
-    <span class="sale-timer" data-countdown aria-label="Sale countdown"></span>
-    <a class="sale-link" data-steam="sale-banner" data-sale-link href="{STEAM}">Get on Steam · 75% Off</a>
-  </div>
-</div>"""
-
-
 def header(root, active):
     items, mobile = [], []
     for key, label, href, sub in NAV:
@@ -261,17 +250,16 @@ def header(root, active):
             items.append(f'<li{cls}><a href="{root}{href}">{label}</a></li>')
         mobile.append(f"<h4>{label}</h4>" + "".join(f'<a href="{root}{h}">{esc(n)}</a>' for n, h in (sub or [(f"{label} kit", href)])))
     return f"""<a class="skip" href="#main">Skip to content</a>
-{sale_ribbon()}
 <header class="site-header">
-  <div class="wrap nav">
-    <a class="brand" href="{root or './'}" aria-label="ORDNIX home"><img src="{root}assets/img/brand/ordnix_lockup_700.webp" alt="ORDNIX" width="78" height="30"><span class="ver">BUILD 6.6.11 · EARLY ACCESS</span></a>
-    <nav aria-label="Main" style="margin-left:auto"><ul class="menu" role="list">{''.join(items)}</ul></nav>
+  <div class="nav">
+    <a class="brand" href="{root or './'}" aria-label="ORDNIX home"><img src="{root}assets/img/brand/ordnix_lockup_700.webp" alt="ORDNIX" width="63" height="24"></a>
+    <nav class="nav-center" aria-label="Main"><ul class="menu" role="list">{''.join(items)}</ul></nav>
     <div class="nav-actions">
       <a class="icon-link" data-link="discord" href="{DISCORD}" hidden aria-label="ORDNIX Discord" title="Discord">{I['discord']}</a>
       <a class="icon-link" data-link="reddit" href="{REDDIT}" hidden aria-label="ORDNIX on Reddit" title="Reddit">{I['reddit']}</a>
       <a class="icon-link" data-link="steam-community" href="{COMMUNITY}" aria-label="Steam Community discussions" title="Steam discussions">{I['chat']}</a>
       <button class="cmd-btn" type="button" aria-label="Open the command console" title="Command console ( ` )">CMD</button>
-      <a class="btn btn-primary btn-sm" data-steam="nav" href="{STEAM}">{I['play']}<span>Play on Steam</span></a>
+      <a class="btn btn-primary btn-sm" data-steam="nav" href="{STEAM}"><span>Get on Steam</span></a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Menu"><span></span><span></span><span></span></button>
     </div>
   </div>
@@ -282,7 +270,7 @@ def header(root, active):
     <a data-link="reddit" href="{REDDIT}" hidden>Reddit (u/ORDNIX)</a>
     <a data-link="steam-news" href="{STEAM_NEWS}" hidden>Patch Notes</a>
     <a data-link="steam-community" href="{COMMUNITY}">Steam discussions</a>
-    <a class="btn btn-primary" data-steam="mobile-menu" href="{STEAM}">{I['play']}<span data-sale-cta>Play on Steam</span></a>
+    <a class="btn btn-primary" data-steam="mobile-menu" href="{STEAM}">{I['play']}<span data-sale-cta>Get on Steam · $6.24</span></a>
 </nav>"""
 
 
@@ -327,8 +315,8 @@ def overlays(root, trailer=True, lightbox=False, show_sticky=True):
 </div></dialog>"""]
     if show_sticky:
         out.append(f"""<div class="sticky-cta" id="sticky-cta" role="region" aria-label="Quick deploy bar">
-  <div class="sc-meta"><span class="sc-brand">ORDNIX</span><span class="sc-price" data-sale-block><s data-price-regular>$24.99</s><strong data-price-sale>$6.24</strong></span><span class="sale-timer" data-countdown></span></div>
-  <a class="btn btn-primary btn-sm" data-steam="sticky-cta" href="{STEAM}">{I['play']}<span data-sale-cta>Play on Steam</span></a>
+  <div class="sc-meta"><span class="sc-brand">ORDNIX</span><span class="sc-price" data-sale-block><s data-price-regular>$24.99</s><strong data-price-sale>$6.24</strong></span><span class="sc-off" data-sale-badge-float>75% OFF</span><span class="sale-timer" data-countdown></span></div>
+  <a class="btn btn-primary btn-sm" data-steam="sticky-cta" href="{STEAM}"><span data-sale-cta>Get on Steam · $6.24</span></a>
 </div>""")
     if trailer:
         out.append("""<dialog class="modal-video" id="trailer-dialog" aria-label="Trailer"><button class="close-btn" type="button" aria-label="Close">×</button>
@@ -375,19 +363,19 @@ def shot_btn(sid, num=True):
     cat = SHOT_CATS.get(sid, "command")
     return (f'<button class="shot" type="button" data-cat="{cat}" data-full="{{root}}assets/img/shots/{sid}.webp" data-jpg="{{root}}assets/img/shots/{sid}.jpg" '
             f'data-cap="{esc(s["caption"])}" aria-label="View screenshot: {esc(s["caption"])}"><img src="{{root}}assets/img/shots/{sid}_thumb.webp" '
-            f'alt="" width="640" height="360" loading="lazy">' + (f'<span class="num">{sid[-2:]}</span>' if num else "") + "</button>")
+            f'alt="" width="1280" height="720" loading="lazy">' + (f'<span class="num">{sid[-2:]}</span>' if num else "") + "</button>")
 
 
 def frame(sid, tag=""):
     s = SHOT[sid]
     return (f'<figure class="frame reveal" style="margin:0"><picture><source srcset="{{root}}assets/img/shots/{sid}.webp" type="image/webp">'
-            f'<img src="{{root}}assets/img/shots/{sid}.jpg" alt="{esc(s["caption"])}" width="1920" height="1080" loading="lazy"></picture>'
+            f'<img src="{{root}}assets/img/shots/{sid}.jpg" alt="{esc(s["caption"])}" width="3840" height="2160" loading="lazy"></picture>'
             + (f'<span class="hud-tag">{tag}</span>' if tag else "") + f'<figcaption class="cap">{esc(s["caption"])}</figcaption></figure>')
 
 
 def trailer_card(n, tag, cap):
     return (f'<button class="frame reveal" type="button" data-trailer="{n}" aria-label="Play trailer {n}"><img src="{{root}}assets/video/ordnix_trailer{n}_poster.jpg" '
-            f'alt="" width="1280" height="720" loading="lazy"><span class="hud-tag">{tag}</span><span class="play-badge" aria-hidden="true">{I["play"]}</span>'
+            f'alt="" width="1920" height="1080" loading="lazy"><span class="hud-tag">{tag}</span><span class="play-badge" aria-hidden="true">{I["play"]}</span>'
             f'<span class="cap">{cap}</span></button>')
 
 
@@ -458,6 +446,30 @@ def domain_deck():
 </div>"""
 
 
+def hero_dock():
+    return """<div class="hero-dock" data-hero-dock role="tablist" aria-label="Combat preview modes">
+  <div class="hero-dock-grid">
+    <button class="hero-tile" type="button" role="tab" data-hero-tile="rts" aria-selected="true">
+      <img src="{root}assets/img/shots/shot16_thumb.webp" alt="RTS Takeover preview" width="1280" height="720">
+      <span>RTS Takeover</span>
+    </button>
+    <button class="hero-tile" type="button" role="tab" data-hero-tile="urban" aria-selected="false">
+      <img src="{root}assets/img/shots/shot09_thumb.webp" alt="Urban CQB preview" width="1280" height="720">
+      <span>Urban CQB</span>
+    </button>
+    <button class="hero-tile" type="button" role="tab" data-hero-tile="airnaval" aria-selected="false">
+      <img src="{root}assets/img/shots/shot05_thumb.webp" alt="Air &amp; Naval preview" width="1280" height="720">
+      <span>Air &amp; Naval</span>
+    </button>
+  </div>
+  <div class="hero-dock-track" aria-hidden="true">
+    <i class="on" data-dock-ind="rts"></i>
+    <i data-dock-ind="urban"></i>
+    <i data-dock-ind="airnaval"></i>
+  </div>
+</div>"""
+
+
 def bento_grid():
     cards = [
         ("span-7", "shot08", "01 // INSTANT TAKEOVER", "Command the theater — press [I] to fight yourself",
@@ -480,7 +492,7 @@ def bento_grid():
          "Fixed-point integer simulation with zero dice rolls — identical lockstep hashes across Windows and native Linux cross-play."),
     ]
     return '<div class="bento">' + "".join(
-        f'<article class="bento-card {sp} reveal"><img class="bento-bg" src="{{root}}assets/img/shots/{sid}.jpg" alt="{esc(t)}" width="1920" height="1080" loading="lazy">'
+        f'<article class="bento-card {sp} reveal"><img class="bento-bg" src="{{root}}assets/img/shots/{sid}_thumb.webp" alt="{esc(t)}" width="1280" height="720" loading="lazy">'
         f'<span class="bento-tag">{tag}</span><h3>{esc(t)}</h3><p>{esc(d)}</p></article>'
         for sp, sid, tag, t, d in cards
     ) + '</div>'
@@ -652,58 +664,40 @@ def home():
                      "offers": {"@type": "Offer", "price": "24.99", "priceCurrency": "USD", "url": STEAM},
                      "author": {"@type": "Person", "name": "Selman Demiray"}, "publisher": {"@type": "Person", "name": "Selman Demiray"},
                      "sameAs": [STEAM, DISCORD, REDDIT]})
-    body = f"""<div class="boot" id="boot" aria-hidden="true"><div class="boot-inner"><img src="{{root}}assets/img/brand/ordnix_lockup_700.webp" alt="" width="312" height="120">
-  <div data-bootline>&gt; COMMAND NETWORK ............ LINK ESTABLISHED</div><div data-bootline>&gt; BUILD 6.6.11 ................. LIVE (WIN + LINUX)</div>
-  <div data-bootline>&gt; SIMULATION ................... DETERMINISTIC RUST + BEVY</div><div data-bootline>&gt; DIRECT CONTROL ............... ARMED &amp; READY</div>
-  <div class="boot-bar"><i></i></div><div class="boot-skip">CLICK OR PRESS ANY KEY TO SKIP</div></div></div>
-<section class="hero" aria-label="ORDNIX">
-  <div class="hero-media"><video autoplay muted loop playsinline preload="auto" poster="{{root}}assets/video/hero_poster.jpg" aria-hidden="true"><source src="{{root}}assets/video/hero_loop_720p.mp4" type="video/mp4"></video></div>
-  <canvas class="hero-canvas" aria-hidden="true"></canvas>
-  <span class="hero-corner tl" aria-hidden="true"></span><span class="hero-corner br" aria-hidden="true"></span>
-  <div class="hero-hud" aria-hidden="true">
-    <div class="row"><span class="dot"></span><b>Build 6.6.11</b> Live on Steam</div>
-    <div class="row">Zulu <b data-clock>00:00:00Z</b></div>
-    <div class="row">OS <b>Windows + Native Linux</b></div>
-    <div class="row">Online <b>6-Region MP Beta</b></div>
-    <div class="row">Front <b>1v1 → 100v100 + FP</b></div>
-  </div>
-  <div class="wrap hero-content">
-    <div class="hero-grid">
-      <div>
-        <span class="kicker">Theater RTS + First-Person Direct Control</span>
-        <h1><img class="hero-logo" src="{{root}}assets/img/brand/ordnix_lockup_1400.webp" alt="ORDNIX" width="620" height="237"></h1>
-        <p class="tagline">Command World War 3. <em>Jump into any unit.</em></p>
-        <p class="lead">Run 1v1 duels up to 100v100 combined-arms battles from NATO map view — then drop straight into any tank turret, infantry squad, Apache, fighter jet, FPV drone, ship, or submarine.</p>
-        {price_pill()}
-        <div class="cta-row"><a class="btn btn-primary btn-lg" data-steam="hero" href="{STEAM}">{I['play']}<span data-sale-cta>Play on Steam</span></a>
-          <button class="btn btn-lg" type="button" data-trailer="1">{I['play']}<span>Watch Trailer</span></button>
-          <a class="btn btn-lg" data-link="discord" href="{DISCORD}" hidden>{I['discord']}<span>Join Discord</span></a></div>
+    body = f"""<section class="hero" aria-label="ORDNIX">
+  <div class="hero-media"><video autoplay muted loop playsinline preload="auto" poster="{{root}}assets/video/hero_poster.jpg" aria-hidden="true"><source src="{{root}}assets/video/hero_loop_1080p.mp4" type="video/mp4"></video></div>
+  <span class="hero-tick tl" aria-hidden="true"></span><span class="hero-tick tr" aria-hidden="true"></span>
+  <span class="hero-tick bl" aria-hidden="true"></span><span class="hero-tick br" aria-hidden="true"></span>
+  <div class="wrap hero-body">
+    <div class="hero-copy">
+      <h1 class="hero-h1">Command the front.<br>Pull the trigger.</h1>
+      <div class="hero-cta-row">
+        <span class="btn-sale-wrap">
+          <a class="btn btn-primary btn-lg" data-steam="hero" href="{STEAM}"><span data-sale-hero-cta>Deploy on Steam · $6.24</span></a>
+          <span class="sale-badge-float" data-sale-badge-float>75% OFF</span>
+        </span>
+        <button class="btn btn-lg" type="button" data-trailer="1">{I['play']}<span>Watch Trailer</span></button>
       </div>
-      <button class="hero-card" type="button" data-trailer="1" aria-label="Watch Trailer 01">
-        <div class="hero-card-media">
-          <img src="{{root}}assets/video/ordnix_trailer1_poster.jpg" alt="ORDNIX Trailer 01 preview" width="1280" height="720">
-          <span class="hud-tag">IN-ENGINE 8K MASTER</span>
-          <span class="play-badge" aria-hidden="true">{I['play']}</span>
-        </div>
-        <div class="hero-card-body">
-          <div class="hero-card-title"><span>Watch Trailer 01 · Theater &amp; FP</span><span>0:46</span></div>
-          <div class="hero-card-meta"><span>Build 6.6.11</span><span>Win + Native Linux</span><span>1v1 → 100v100</span></div>
-        </div>
-      </button>
+      <div class="hero-meta">
+        <span><i class="dot" aria-hidden="true"></i>Build 6.6.11 Live</span>
+        <span>Windows &amp; Native Linux</span>
+        <span>1v1 to 100v100</span>
+        <span data-sale-block>Winter Sale ends <b data-countdown>Jan 4</b></span>
+      </div>
     </div>
+    {hero_dock()}
   </div>
-  <div class="scroll-cue" aria-hidden="true">SCROLL<i></i></div>
 </section>
 {ticker()}
-<section class="section" id="showcase"><div class="wrap">
-  {section_head("Live in-engine showcase", "Command ↔ Direct Control", "Pick any combat domain below to watch real in-engine loops across land, urban canyons, storms, stealth air, nuclear release, and sea.")}
-  {domain_deck()}
-  <div class="stats reveal" style="margin-top:38px"><div class="stat"><b>8</b><span>Nations</span></div><div class="stat"><b>21</b><span>Hero vehicle classes</span></div><div class="stat"><b>100v100</b><span>Largest battles</span></div><div class="stat"><b>9</b><span>Dynamic World Theaters</span></div></div>
+<section class="section" id="features"><div class="wrap">
+  {section_head("All-domain warfare", "Every arm of a modern war", "Nine pillars fused into one deterministic fixed-point Rust + Bevy simulation — every frame captured directly in-engine from 8K masters.")}
+  {bento_grid()}
 </div></section>
 <div class="divider"></div>
-<section class="section" id="features"><div class="wrap">
-  {section_head("All-domain warfare", "Every arm of a modern war", "Nine pillars fused into one deterministic fixed-point Rust + Bevy simulation — every frame below captured directly in-engine.")}
-  {bento_grid()}
+<section class="section" id="showcase"><div class="wrap">
+  {section_head("Live 1080p60 showcase", "Command ↔ Direct Control", "Switch combat domains below to watch real 8K-supersampled 1080p60 in-engine loops across land, urban canyons, storms, stealth air, nuclear release, and sea.")}
+  {domain_deck()}
+  <div class="stats reveal" style="margin-top:34px"><div class="stat"><b>8</b><span>Nations</span></div><div class="stat"><b>21</b><span>Hero vehicle classes</span></div><div class="stat"><b>100v100</b><span>Largest battles</span></div><div class="stat"><b>9</b><span>Dynamic World Theaters</span></div></div>
 </div></section>
 <section class="section tight" id="scale"><div class="wrap">
   {section_head("Battle scale explorer", "From 1v1 duels to 100v100 wars", "Click any scale tier to see how the same deterministic front expands across 9 Dynamic World Theaters.")}
@@ -722,7 +716,7 @@ def home():
   {section_head("Intel // Media", "Watch both Dec 2026 trailers", "1080p60 real in-engine gameplay mastered from 8K captures — zero paint-overs, zero CGI.")}
   <div class="grid g2">{trailer_card(1, "Trailer 01 · Theater & FP · 0:46", T1_CAP)}{trailer_card(2, "Trailer 02 · Fleet & Downtown · 0:39", T2_CAP)}</div>
   <div class="gallery small" style="margin-top:14px">{strip}</div>
-  <div class="cta-row" style="margin-top:22px"><a class="btn" href="{{root}}media/">Filter all 16 screenshots</a><a class="btn" href="{{root}}press/">Press &amp; creator kit</a></div>
+  <div class="cta-row" style="margin-top:22px"><a class="btn" href="{{root}}media/">Filter all 16 4K screenshots</a><a class="btn" href="{{root}}press/">Press &amp; creator kit</a></div>
 </div></section>
 <div class="divider"></div>
 <section class="section" id="modes"><div class="wrap">
@@ -950,22 +944,29 @@ def press():
 def play():
     strip = "".join(shot_btn(s, num=False) for s in ("shot01", "shot06", "shot08", "shot09", "shot10", "shot16"))
     body = f"""<section class="hero" aria-label="ORDNIX">
-  <div class="hero-media"><video autoplay muted loop playsinline preload="auto" poster="{{root}}assets/video/hero_poster.jpg" aria-hidden="true"><source src="{{root}}assets/video/hero_loop_720p.mp4" type="video/mp4"></video></div>
-  <canvas class="hero-canvas" aria-hidden="true"></canvas><span class="hero-corner tl" aria-hidden="true"></span><span class="hero-corner br" aria-hidden="true"></span>
-  <div class="wrap hero-content">
-    <span class="kicker">Theater RTS + First-Person Direct Control</span>
-    <h1><img class="hero-logo" src="{{root}}assets/img/brand/ordnix_lockup_1400.webp" alt="ORDNIX" width="620" height="237"></h1>
-    <p class="tagline">Command World War 3. <em>Jump into any unit.</em></p>
-    <p class="lead">Command 1v1 duels to 100v100 combined-arms battles, then jump straight into any tank, jet, Apache, FPV drone, ship, submarine, or soldier. Build 6.6.11 live on Windows &amp; native Linux.</p>
-    {price_pill()}
-    <div class="cta-row"><a class="btn btn-primary btn-lg" data-steam="landing-hero" href="{STEAM}">{I['play']}<span data-sale-cta>Play on Steam</span></a>
-      <button class="btn btn-lg" type="button" data-trailer="1">{I['play']}<span>Watch Trailer</span></button></div>
-    <p class="mono" style="margin-top:18px;color:var(--dim);font-size:.78rem;letter-spacing:.14em">BUILD 6.6.11 · STEAM EARLY ACCESS · WINDOWS &amp; NATIVE LINUX</p>
+  <div class="hero-media"><video autoplay muted loop playsinline preload="auto" poster="{{root}}assets/video/hero_poster.jpg" aria-hidden="true"><source src="{{root}}assets/video/hero_loop_1080p.mp4" type="video/mp4"></video></div>
+  <span class="hero-tick tl" aria-hidden="true"></span><span class="hero-tick tr" aria-hidden="true"></span>
+  <span class="hero-tick bl" aria-hidden="true"></span><span class="hero-tick br" aria-hidden="true"></span>
+  <div class="wrap hero-body">
+    <div class="hero-copy">
+      <h1 class="hero-h1">Command the front.<br>Pull the trigger.</h1>
+      <div class="hero-cta-row">
+        <span class="btn-sale-wrap">
+          <a class="btn btn-primary btn-lg" data-steam="landing-hero" href="{STEAM}"><span data-sale-hero-cta>Deploy on Steam · $6.24</span></a>
+          <span class="sale-badge-float" data-sale-badge-float>75% OFF</span>
+        </span>
+        <button class="btn btn-lg" type="button" data-trailer="1">{I['play']}<span>Watch Trailer</span></button>
+      </div>
+      <div class="hero-meta">
+        <span><i class="dot" aria-hidden="true"></i>Build 6.6.11 Live</span>
+        <span>Windows &amp; Native Linux</span>
+        <span>1v1 to 100v100</span>
+        <span data-sale-block>Winter Sale ends <b data-countdown>Jan 4</b></span>
+      </div>
+    </div>
+    {hero_dock()}
   </div>
 </section>
-<section class="section tight"><div class="wrap">
-  {domain_deck()}
-</div></section>
 <section class="section tight"><div class="wrap">
   <div class="proof">
     <article class="panel reveal"><div class="icon">{I['target']}</div><h3>Instant direct control</h3><p>Switch from theater command straight into any tank turret, rifle sight, Apache, jet, FPV drone, or submarine.</p></article>
@@ -1004,7 +1005,7 @@ def legal():
                      f'<p style="color:var(--faint);font-size:.9rem;margin-bottom:20px"><i>The archived Version 4 (2026-09-13) document shown in-game is preserved verbatim below:</i></p>')
         toc_nav = f'<nav class="toc" aria-label="Contents"><h4>Contents</h4><ol>{toc}</ol></nav>' if d["toc"] else "<div></div>"
         body = f"""<div class="progress" aria-hidden="true"></div>
-<section class="section tight"><div class="wrap">
+<section class="section tight doc-section"><div class="wrap">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="{{root}}">ORDNIX</a><span aria-hidden="true">/</span><a href="{{root}}legal/">Legal</a><span aria-hidden="true">/</span><span>{esc(d["nav"])}</span></nav>
   <span class="kicker">Legal · Version 4 · 2026-09-13</span><h1 style="font-size:clamp(1.9rem,4vw,3rem);text-transform:uppercase">{esc(d["title"])}</h1>
   <div class="doc-meta"><span class="chip">Version 4</span><span class="chip">2026-09-13</span>{'<span class="chip">AI Disclosure Synced 2026-12-24</span>' if d["slug"] == "third-party" else ''}<a class="chip" href="{{root}}legal/">All documents</a></div>
@@ -1013,7 +1014,7 @@ def legal():
 </div></section>"""
         page(f"legal/{d['slug']}", f"{d['nav']}: ORDNIX", f"The ORDNIX {d['nav']} (version 4, 2026-09-13).", "legal", body, 2, trailer=False)
     body = """<div class="progress" aria-hidden="true"></div>
-<section class="section tight"><div class="wrap">
+<section class="section tight doc-section"><div class="wrap">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="{root}">ORDNIX</a><span aria-hidden="true">/</span><a href="{root}legal/">Legal</a><span aria-hidden="true">/</span><span>Website privacy</span></nav>
   <span class="kicker">Legal · This website</span><h1 style="font-size:clamp(1.9rem,4vw,3rem);text-transform:uppercase">Website privacy</h1>
   <div class="doc-meta"><span class="chip">ordnix.ca</span><span class="chip">Updated 2026-12-25</span><a class="chip" href="{root}legal/">All documents</a></div>

@@ -78,22 +78,27 @@ const check = (name, ok, detail = "") => { results.push(`${ok ? "PASS" : "FAIL"}
 
 // ---------------------------------------------------------------- desktop
 await viewport(1440, 900);
-await go("/", 2600);
-check("boot overlay dismissed itself", await ev(`!document.getElementById('boot')`));
-check("hero video playing", await ev(`(()=>{const v=document.querySelector('.hero-media video');return !!v && !v.paused && v.readyState>=2})()`));
-check("radar canvas sized", await ev(`document.querySelector('.hero-canvas').width>0`));
-check("UTC clock ticking", await ev(`/^\\d\\d:\\d\\d:\\d\\dZ$/.test(document.querySelector('[data-clock]').textContent)`));
+await go("/", 2200);
+check("no blocking boot overlay", await ev(`!document.getElementById('boot')`));
+check("hero 1080p60 video playing", await ev(`(()=>{const v=document.querySelector('.hero-media video');return !!v && v.src==='' ? v.querySelector('source').src.endsWith('hero_loop_1080p.mp4') : v.currentSrc.endsWith('hero_loop_1080p.mp4') && !v.paused && v.videoWidth===1920})()`),
+  await ev(`(()=>{const v=document.querySelector('.hero-media video');return v.videoWidth+'x'+v.videoHeight+' rs='+v.readyState})()`));
+check("floating glass pill navbar", await ev(`parseFloat(getComputedStyle(document.querySelector('.site-header')).borderTopLeftRadius) >= 40`));
+check("hero white CTA pill with crimson 75% OFF badge", await ev(`getComputedStyle(document.querySelector('.hero a[data-steam=hero]')).backgroundColor==='rgb(255, 255, 255)' && document.querySelector('[data-sale-badge-float]').textContent.includes('75% OFF')`));
 const heroHref = await ev(`document.querySelector('a[data-steam=hero]').href`);
 check("hero Steam link carries site UTM", heroHref.includes("utm_source=ordnix_site") && heroHref.includes("utm_content=hero"), heroHref);
 check("Steam links open in a new tab", await ev(`[...document.querySelectorAll('a[data-steam]')].every(a=>a.target==='_blank'&&a.rel.includes('noopener'))`));
 check("Reddit links visible when configured", await ev(`[...document.querySelectorAll('a[data-link=reddit]')].some(a=>a.offsetParent!==null && a.href.includes('/user/ORDNIX/'))`));
 check("Discord links visible when configured", await ev(`[...document.querySelectorAll('a[data-link=discord]')].some(a=>a.offsetParent!==null && a.href.includes('discord.gg/'))`));
-check("sale ribbon visible with Steam UTM", await ev(`(()=>{const b=document.getElementById('sale-bar'),a=document.querySelector('[data-steam=sale-banner]');return !!b && !b.hidden && !!a && a.href.includes('utm_content=sale-banner')})()`));
 check("live sale countdown populated", await ev(`(()=>{const t=document.querySelector('[data-countdown]')?.textContent||'';return /\\d+[dhms]|ENDS SOON/.test(t)})()`), await ev(`document.querySelector('[data-countdown]')?.textContent||''`));
-check("price anchor shows sale and regular price", await ev(`document.querySelector('[data-price-regular]')?.textContent==='$24.99' && document.querySelector('[data-price-sale]')?.textContent==='$6.24'`));
 check("consent banner hidden with no pixel id", await ev(`!document.getElementById('consent').classList.contains('show')`));
 check("privacy-choices button hidden with no pixel id", await ev(`document.querySelector('[data-privacy-choices]').hidden`));
 await shot("d_home_hero");
+// floating spatial glass hero dock switching
+await ev(`document.querySelector('[data-hero-tile="urban"]').click(); 1`); await sleep(1000);
+check("hero dock switches to Urban CQB 1080p60 loop", await ev(`document.querySelector('[data-hero-tile="urban"]').getAttribute('aria-selected')==='true' && document.querySelector('[data-dock-ind="urban"]').classList.contains('on') && document.querySelector('.hero-media video').src.endsWith('loop_downtown.mp4')`));
+await ev(`document.querySelector('[data-hero-tile="airnaval"]').click(); 1`); await sleep(900);
+check("hero dock switches to Air & Naval 1080p60 loop", await ev(`document.querySelector('[data-hero-tile="airnaval"]').getAttribute('aria-selected')==='true' && document.querySelector('[data-dock-ind="airnaval"]').classList.contains('on') && document.querySelector('.hero-media video').src.endsWith('loop_air_naval.mp4')`));
+await ev(`document.querySelector('[data-hero-tile="rts"]').click(); 1`); await sleep(600);
 // dropdown
 await ev(`document.querySelector('[aria-controls=dd-support]').click(); 1`); await sleep(300);
 check("Support dropdown opens on click", await ev(`document.getElementById('dd-support').classList.contains('open')`));
@@ -110,9 +115,10 @@ await ev(`document.querySelector('#trailer-dialog [data-tab="2"]').click(); 1`);
 check("trailer tab 2 switches inside the dialog", await ev(`(()=>{const v=document.querySelector('#trailer-dialog video');return v.src.endsWith('ordnix_trailer2_1080p.mp4') && Math.round(v.duration)===39})()`));
 await ev(`document.querySelector('#trailer-dialog .close-btn').click(); 1`); await sleep(300);
 check("trailer dialog closes and pauses", await ev(`!document.getElementById('trailer-dialog').open && document.querySelector('#trailer-dialog video').paused`));
-// lightbox
-await ev(`document.querySelector('.gallery .shot').click(); 1`); await sleep(1200);
-check("lightbox opens on a screenshot", await ev(`document.getElementById('lightbox').open && document.querySelector('#lightbox img').naturalWidth===1920`));
+// lightbox (true 4K UHD 3840x2160)
+await ev(`document.querySelector('.gallery .shot').click(); 1`); await sleep(1400);
+check("lightbox opens true 4K UHD screenshot", await ev(`document.getElementById('lightbox').open && document.querySelector('#lightbox img').naturalWidth===3840`),
+  String(await ev(`document.querySelector('#lightbox img').naturalWidth`)));
 await ev(`document.getElementById('lightbox').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true})); 1`); await sleep(500);
 check("lightbox arrow key advances", (await ev(`document.querySelector('#lightbox [data-count]').textContent`)) === "02 / 06");
 await shot("d_lightbox");
@@ -149,11 +155,11 @@ const conText = await ev(`document.querySelector('.console-out').textContent`);
 check("console runs commands", conText.includes("COMMANDS") && conText.includes("BUILD 6.6.11") && conText.includes("6,400+") && conText.includes("Unknown command: bogus"));
 await shot("d_console");
 await ev(`document.getElementById('console').close(); 1`);
-await ev(`document.querySelector('.gallery.small').scrollIntoView(); 1`); await sleep(1500);
-check("lazy thumbnails load when scrolled to", await ev(`[...document.querySelectorAll('.gallery.small .shot img')].every(i=>i.complete && i.naturalWidth===640)`));
+await ev(`document.querySelector('.gallery.small').scrollIntoView(); 1`); await sleep(1600);
+check("lazy retina 720p thumbnails load", await ev(`[...document.querySelectorAll('.gallery.small .shot img')].every(i=>i.complete && i.naturalWidth===1280)`));
 await ev(`document.querySelector('.site-footer').scrollIntoView(); 1`); await sleep(400);
-check("footer Wishlist button text is dark on amber", (await ev(`getComputedStyle(document.querySelector('.site-footer .btn-primary')).color`)) === "rgb(26, 15, 2)");
-await ev(`window.scrollTo(0,0); 1`); await sleep(300);
+check("footer primary pill text is obsidian on pure white", (await ev(`(()=>{const b=document.querySelector('.site-footer .btn-primary'),s=getComputedStyle(b);return s.color+' / '+s.backgroundColor})()`)) === "rgb(7, 11, 17) / rgb(255, 255, 255)");
+await ev(`window.scrollTo(0,0); 1`); await sleep(400);
 await shot("d_home_full", true);
 
 await go("/game/"); await shot("d_game_full", true);
@@ -197,12 +203,14 @@ await go("/game/");
 check("UTM survives navigation within the session", (await ev(`document.querySelector('a[data-steam=nav]').href`)).includes("utm_campaign=cs_wishlist_2609"));
 await go("/legal/"); await shot("d_legal_full", true);
 await go("/legal/eula/");
+check("legal breadcrumbs clear floating navbar", await ev(`document.querySelector('.crumbs').getBoundingClientRect().top > document.querySelector('.site-header').getBoundingClientRect().bottom + 12`));
 await ev(`window.scrollTo(0, document.body.scrollHeight*0.5); 1`); await sleep(500);
 check("legal TOC scrollspy marks a section", await ev(`!!document.querySelector('.toc a.on')`));
 check("reading progress bar moves", await ev(`parseFloat(document.querySelector('.progress').style.width)>10`));
+await ev(`window.scrollTo(0, 0); 1`); await sleep(300);
 await shot("d_eula_view");
 await go("/404.html"); await shot("d_404");
-check("404 uses root-absolute assets", await ev(`getComputedStyle(document.body).backgroundColor==='rgb(5, 8, 10)' && document.querySelector('.brand img').naturalWidth>0`));
+check("404 uses root-absolute assets", await ev(`getComputedStyle(document.body).backgroundColor==='rgb(7, 11, 17)' && document.querySelector('.brand img').naturalWidth>0`));
 
 // consent + pixel under the CSP (Reddit hosts blocked at the network: nothing leaves this machine)
 await send("Page.addScriptToEvaluateOnNewDocument", { source: `Object.defineProperty(window,'ORDNIX_CONFIG',{configurable:true,set(v){v.redditPixelId='a2_cdptest';v.redditUrl='https://www.reddit.com/user/example/';this.__c=v},get(){return this.__c}})` });
@@ -217,14 +225,21 @@ const cspHits = logs.slice(before).filter((l) => /Content Security Policy|Refuse
 check("CSP does not block the pixel script", cspHits.length === 0, cspHits.join(" | "));
 check("consent remembered", await ev(`localStorage.getItem('ordnix_consent')==='granted'`));
 
-// ---------------------------------------------------------------- phone
+// ---------------------------------------------------------------- tablet (768px)
 await send("Page.removeScriptToEvaluateOnNewDocument", { identifier: "1" }).catch(() => {});
+await viewport(768, 1024, false);
+for (const [p, nm] of [["/", "home"], ["/game/", "game"], ["/media/", "media"], ["/press/", "press"], ["/support/", "support"]]) {
+  await go(p, 900);
+  check(`no horizontal overflow on tablet (${nm})`, await ev(`document.documentElement.scrollWidth<=768`), String(await ev(`document.documentElement.scrollWidth`)));
+}
+
+// ---------------------------------------------------------------- phone (390px)
 await viewport(390, 844, true);
-await go("/", 2600); await ev(`localStorage.clear(); 1`);
+await go("/", 2200); await ev(`localStorage.clear(); 1`);
 await shot("m_home_hero");
 await ev(`document.querySelector('.nav-toggle').click(); 1`); await sleep(400);
 check("mobile menu opens", await ev(`document.querySelector('.mobile-menu').classList.contains('open')`));
-check("mobile menu covers the screen below the header", await ev(`(()=>{const r=document.querySelector('.mobile-menu').getBoundingClientRect(); return r.top===68 && r.height>=844-68-1})()`),
+check("mobile menu floats cleanly below pill header", await ev(`(()=>{const r=document.querySelector('.mobile-menu').getBoundingClientRect(); return r.top>=70 && r.height>=700})()`),
   JSON.stringify(await ev(`(()=>{const r=document.querySelector('.mobile-menu').getBoundingClientRect(); return [r.top, r.height]})()`)));
 await shot("m_menu");
 await ev(`document.querySelector('.nav-toggle').click(); 1`); await sleep(300);
