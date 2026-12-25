@@ -231,35 +231,36 @@ def head(title, desc, path, root, noindex=False, extra=""):
 <link rel="icon" href="{root}favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="{root}assets/img/brand/icon_180.png">
 <link rel="manifest" href="{root}site.webmanifest">
-<link rel="preload" href="{root}assets/fonts/chakra-petch-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="{root}assets/fonts/chakra-petch-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{root}assets/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{root}assets/fonts/inter-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{root}assets/css/site.css">
 {extra}</head>"""
 
 
 def header(root, active):
     items, mobile = [], []
+    nav_labels = {"game": "Overview", "media": "Media", "support": "Support", "press": "Press"}
     for key, label, href, sub in NAV:
+        if key == "legal":
+            mobile.append(f"<h4>{label}</h4>" + "".join(f'<a href="{root}{h}">{esc(n)}</a>' for n, h in (sub or [])))
+            continue
+        disp = nav_labels.get(key, label)
         cls = ' class="active"' if key == active else ""
-        if sub:
+        if sub and key in ("support",):
             links = "".join(f'<li><a href="{root}{h}">{esc(n)}</a></li>' for n, h in sub)
             items.append(f'<li{cls}><button class="dd-toggle" type="button" aria-expanded="false" aria-controls="dd-{key}">'
-                         f'{label} <i class="caret" aria-hidden="true"></i></button><ul class="dropdown" id="dd-{key}">'
+                         f'{disp}</button><ul class="dropdown" id="dd-{key}">'
                          f'<li class="dd-label" aria-hidden="true">{label}</li>{links}</ul></li>')
         else:
-            items.append(f'<li{cls}><a href="{root}{href}">{label}</a></li>')
+            items.append(f'<li{cls}><a href="{root}{href}">{disp}</a></li>')
         mobile.append(f"<h4>{label}</h4>" + "".join(f'<a href="{root}{h}">{esc(n)}</a>' for n, h in (sub or [(f"{label} kit", href)])))
     return f"""<a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="nav">
-    <a class="brand" href="{root or './'}" aria-label="ORDNIX home"><img src="{root}assets/img/brand/ordnix_lockup_700.webp" alt="ORDNIX" width="63" height="24"></a>
+    <a class="brand" href="{root or './'}" aria-label="ORDNIX home"><img src="{root}assets/img/brand/ordnix_wordmark_white_sm.webp" alt="ORDNIX" width="96" height="22"></a>
     <nav class="nav-center" aria-label="Main"><ul class="menu" role="list">{''.join(items)}</ul></nav>
     <div class="nav-actions">
-      <a class="icon-link" data-link="discord" href="{DISCORD}" hidden aria-label="ORDNIX Discord" title="Discord">{I['discord']}</a>
-      <a class="icon-link" data-link="reddit" href="{REDDIT}" hidden aria-label="ORDNIX on Reddit" title="Reddit">{I['reddit']}</a>
-      <a class="icon-link" data-link="steam-community" href="{COMMUNITY}" aria-label="Steam Community discussions" title="Steam discussions">{I['chat']}</a>
-      <button class="cmd-btn" type="button" aria-label="Open the command console" title="Command console ( ` )">CMD</button>
-      <a class="btn btn-primary btn-sm" data-steam="nav" href="{STEAM}"><span>Get on Steam</span></a>
+      <a class="btn btn-primary btn-sm nav-steam" data-steam="nav" href="{STEAM}"><span>Get on Steam</span></a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Menu"><span></span><span></span><span></span></button>
     </div>
   </div>
@@ -294,7 +295,7 @@ def footer(root):
       {col("Legal", [("EULA", "legal/eula/", ""), ("Privacy Policy", "legal/privacy/", ""), ("Code of Conduct", "legal/code-of-conduct/", ""), ("Content Disclaimer", "legal/content-disclaimer/", ""), ("Health and Safety", "legal/health-and-safety/", ""), ("Third-party & AI disclosure", "legal/third-party/", ""), ("Website privacy", "legal/site-privacy/", "")])}
     </div>
     <div class="foot-bottom">
-      <span>© <span data-year>2026</span> Selman Demiray. ORDNIX is in active Early Access (Build 6.6.11). All footage and screenshots are real in-engine captures.</span>
+      <span>© <span data-year>2026</span> Selman Demiray. ORDNIX is in active Early Access (Build 6.6.11). Trailers and gallery screenshots are real in-engine captures; hero uses promotional key art.</span>
       <span class="links"><button type="button" data-privacy-choices>Privacy choices</button><span>Steam is a trademark of Valve Corporation.</span><span>Press <b>`</b> for the console</span></span>
     </div>
   </div>
@@ -450,15 +451,15 @@ def hero_dock():
     return """<div class="hero-dock" data-hero-dock role="tablist" aria-label="Combat preview modes">
   <div class="hero-dock-grid">
     <button class="hero-tile" type="button" role="tab" data-hero-tile="rts" aria-selected="true">
-      <img src="{root}assets/img/shots/shot16_thumb.webp" alt="RTS Takeover preview" width="1280" height="720">
+      <picture><source srcset="{root}assets/img/hero/dock_rts.webp" type="image/webp"><img src="{root}assets/img/hero/dock_rts.jpg" alt="RTS Takeover" width="1920" height="1080"></picture>
       <span>RTS Takeover</span>
     </button>
     <button class="hero-tile" type="button" role="tab" data-hero-tile="urban" aria-selected="false">
-      <img src="{root}assets/img/shots/shot09_thumb.webp" alt="Urban CQB preview" width="1280" height="720">
+      <picture><source srcset="{root}assets/img/hero/dock_urban.webp" type="image/webp"><img src="{root}assets/img/hero/dock_urban.jpg" alt="Urban CQB" width="1920" height="1080"></picture>
       <span>Urban CQB</span>
     </button>
     <button class="hero-tile" type="button" role="tab" data-hero-tile="airnaval" aria-selected="false">
-      <img src="{root}assets/img/shots/shot05_thumb.webp" alt="Air &amp; Naval preview" width="1280" height="720">
+      <picture><source srcset="{root}assets/img/hero/dock_airnaval.webp" type="image/webp"><img src="{root}assets/img/hero/dock_airnaval.jpg" alt="Air &amp; Naval" width="1920" height="1080"></picture>
       <span>Air &amp; Naval</span>
     </button>
   </div>
@@ -665,10 +666,14 @@ def home():
                      "author": {"@type": "Person", "name": "Selman Demiray"}, "publisher": {"@type": "Person", "name": "Selman Demiray"},
                      "sameAs": [STEAM, DISCORD, REDDIT]})
     body = f"""<section class="hero" aria-label="ORDNIX">
-  <div class="hero-media"><video autoplay muted loop playsinline preload="auto" poster="{{root}}assets/video/hero_poster.jpg" aria-hidden="true"><source src="{{root}}assets/video/hero_loop_1080p.mp4" type="video/mp4"></video></div>
+  <div class="hero-media">
+    <picture class="hero-art"><source srcset="{{root}}assets/img/hero/hero_keyart.webp" type="image/webp"><img src="{{root}}assets/img/hero/hero_keyart.jpg" alt="ORDNIX coastal combined-arms battlefield with F-35, Abrams tanks, and carrier strike group" width="3840" height="2160" fetchpriority="high"></picture>
+    <video class="hero-live-video" muted loop playsinline preload="none" aria-hidden="true"></video>
+  </div>
+  <button class="hero-live-pill" type="button" data-hero-reset hidden><i class="dot" aria-hidden="true"></i>Live in-engine · Back ×</button>
   <span class="hero-tick tl" aria-hidden="true"></span><span class="hero-tick tr" aria-hidden="true"></span>
   <span class="hero-tick bl" aria-hidden="true"></span><span class="hero-tick br" aria-hidden="true"></span>
-  <div class="wrap hero-body">
+  <div class="hero-body">
     <div class="hero-copy">
       <h1 class="hero-h1">Command the front.<br>Pull the trigger.</h1>
       <div class="hero-cta-row">
@@ -676,13 +681,7 @@ def home():
           <a class="btn btn-primary btn-lg" data-steam="hero" href="{STEAM}"><span data-sale-hero-cta>Deploy on Steam · $6.24</span></a>
           <span class="sale-badge-float" data-sale-badge-float>75% OFF</span>
         </span>
-        <button class="btn btn-lg" type="button" data-trailer="1">{I['play']}<span>Watch Trailer</span></button>
-      </div>
-      <div class="hero-meta">
-        <span><i class="dot" aria-hidden="true"></i>Build 6.6.11 Live</span>
-        <span>Windows &amp; Native Linux</span>
-        <span>1v1 to 100v100</span>
-        <span data-sale-block>Winter Sale ends <b data-countdown>Jan 4</b></span>
+        <button class="btn btn-lg btn-trailer" type="button" data-trailer="1">{I['play']}<span>Watch Trailer</span></button>
       </div>
     </div>
     {hero_dock()}
@@ -944,10 +943,14 @@ def press():
 def play():
     strip = "".join(shot_btn(s, num=False) for s in ("shot01", "shot06", "shot08", "shot09", "shot10", "shot16"))
     body = f"""<section class="hero" aria-label="ORDNIX">
-  <div class="hero-media"><video autoplay muted loop playsinline preload="auto" poster="{{root}}assets/video/hero_poster.jpg" aria-hidden="true"><source src="{{root}}assets/video/hero_loop_1080p.mp4" type="video/mp4"></video></div>
+  <div class="hero-media">
+    <picture class="hero-art"><source srcset="{{root}}assets/img/hero/hero_keyart.webp" type="image/webp"><img src="{{root}}assets/img/hero/hero_keyart.jpg" alt="ORDNIX coastal combined-arms battlefield with F-35, Abrams tanks, and carrier strike group" width="3840" height="2160" fetchpriority="high"></picture>
+    <video class="hero-live-video" muted loop playsinline preload="none" aria-hidden="true"></video>
+  </div>
+  <button class="hero-live-pill" type="button" data-hero-reset hidden><i class="dot" aria-hidden="true"></i>Live in-engine · Back ×</button>
   <span class="hero-tick tl" aria-hidden="true"></span><span class="hero-tick tr" aria-hidden="true"></span>
   <span class="hero-tick bl" aria-hidden="true"></span><span class="hero-tick br" aria-hidden="true"></span>
-  <div class="wrap hero-body">
+  <div class="hero-body">
     <div class="hero-copy">
       <h1 class="hero-h1">Command the front.<br>Pull the trigger.</h1>
       <div class="hero-cta-row">
@@ -955,13 +958,7 @@ def play():
           <a class="btn btn-primary btn-lg" data-steam="landing-hero" href="{STEAM}"><span data-sale-hero-cta>Deploy on Steam · $6.24</span></a>
           <span class="sale-badge-float" data-sale-badge-float>75% OFF</span>
         </span>
-        <button class="btn btn-lg" type="button" data-trailer="1">{I['play']}<span>Watch Trailer</span></button>
-      </div>
-      <div class="hero-meta">
-        <span><i class="dot" aria-hidden="true"></i>Build 6.6.11 Live</span>
-        <span>Windows &amp; Native Linux</span>
-        <span>1v1 to 100v100</span>
-        <span data-sale-block>Winter Sale ends <b data-countdown>Jan 4</b></span>
+        <button class="btn btn-lg btn-trailer" type="button" data-trailer="1">{I['play']}<span>Watch Trailer</span></button>
       </div>
     </div>
     {hero_dock()}

@@ -100,6 +100,21 @@ def images():
             c.convert("RGB").save(brand / f"icon_{s}.png", optimize=True)
         shutil.copy(brand / "icon_32.png", SITE / "favicon.png")
         Image.open(brand / "icon_32.png").save(SITE / "favicon.ico", sizes=[(32, 32)])
+        # Pure-white navbar wordmark (top 78% crop removes orange rule, keeps official stencil shapes)
+        crop_box = (0, 0, lock.width, round(lock.height * 0.78))
+        wm = lock.crop(crop_box)
+        bbox = wm.getbbox()
+        if bbox:
+            wm = wm.crop(bbox)
+        # Convert all opaque/semi-opaque pixels to crisp pure white preserving alpha
+        _, _, _, a = wm.split()
+        white = Image.new("RGBA", wm.size, (255, 255, 255, 255))
+        white.putalpha(a)
+        for h_px, suffix in ((96, ""), (48, "_sm")):
+            w_px = round(white.width * h_px / white.height)
+            res = white.resize((w_px, h_px), Image.LANCZOS)
+            res.save(brand / f"ordnix_wordmark_white{suffix}.png", optimize=True)
+            res.save(brand / f"ordnix_wordmark_white{suffix}.webp", "WEBP", quality=92, method=6)
     # social card 1200x630 from the Dec 14 8K-mastered main capsule
     cap = Image.open(MEDIA / "capsules/main_capsule_1232x706.png").convert("RGB")
     sw = 1200
@@ -120,12 +135,19 @@ def images():
 
 
 FONTS = {  # family param -> local file prefix
-    "Chakra+Petch:wght@400;500;600;700": "chakra-petch",
+    "Barlow+Condensed:wght@600;700;800": "barlow-condensed",
+    "Inter:wght@400;500;600;700": "inter",
     "JetBrains+Mono:wght@400;600": "jetbrains-mono",
 }
 OFL = {
-    "chakra-petch": "https://raw.githubusercontent.com/google/fonts/main/ofl/chakrapetch/OFL.txt",
+    "barlow-condensed": "https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/OFL.txt",
+    "inter": "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/OFL.txt",
     "jetbrains-mono": "https://raw.githubusercontent.com/google/fonts/main/ofl/jetbrainsmono/OFL.txt",
+}
+FAMILY_MAP = {
+    "barlow-condensed": "Barlow Condensed",
+    "inter": "Inter",
+    "jetbrains-mono": "JetBrains Mono",
 }
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
@@ -147,7 +169,7 @@ def fonts():
             url = re.search(r"url\((https://[^)]+\.woff2)\)", block).group(1)
             name = f"{prefix}-{weight}.woff2"
             (out / name).write_bytes(fetch(url))
-            family = "Chakra Petch" if prefix == "chakra-petch" else "JetBrains Mono"
+            family = FAMILY_MAP[prefix]
             css_out.append(f"@font-face{{font-family:'{family}';font-style:normal;font-weight:{weight};"
                            f"font-display:swap;src:url('../fonts/{name}') format('woff2');}}")
         (out / f"{prefix}-OFL.txt").write_bytes(fetch(OFL[prefix]))

@@ -634,9 +634,10 @@
     window.addEventListener("scroll", onDoc, { passive: true }); onDoc();
   }
 
-  /* ------------------------------------------------------------ floating spatial glass hero dock */
+  /* ------------------------------------------------------------ floating spatial glass hero dock (4K art -> live 1080p60) */
   const heroDock = $("[data-hero-dock]");
-  const heroVideo = $(".hero-media video");
+  const heroVideo = $(".hero-live-video");
+  const heroReset = $("[data-hero-reset]");
   if (heroDock && heroVideo) {
     const DOCK_MEDIA = {
       rts: { src: "loops/loop_rts_fp.mp4", poster: "loops/loop_rts_fp_poster.jpg" },
@@ -645,20 +646,27 @@
     };
     const tiles = $$("[data-hero-tile]", heroDock);
     const inds = $$("[data-dock-ind]", heroDock);
-    const switchHero = (key) => {
-      const m = DOCK_MEDIA[key]; if (!m) return;
+    const setActive = (key) => {
       tiles.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.heroTile === key)));
       inds.forEach((i) => i.classList.toggle("on", i.dataset.dockInd === key));
-      heroVideo.classList.add("swapping");
-      const done = () => heroVideo.classList.remove("swapping");
+    };
+    const switchHero = (key) => {
+      const m = DOCK_MEDIA[key]; if (!m) return;
+      setActive(key);
       heroVideo.poster = videoRoot + "assets/video/" + m.poster;
       heroVideo.src = videoRoot + "assets/video/" + m.src;
-      heroVideo.addEventListener("loadeddata", done, { once: true });
-      setTimeout(done, 450);
+      heroVideo.classList.add("on");
+      if (heroReset) heroReset.hidden = false;
       if (!reduced) heroVideo.play().catch(() => {});
       else { heroVideo.removeAttribute("autoplay"); heroVideo.pause(); }
     };
     tiles.forEach((t) => t.addEventListener("click", () => switchHero(t.dataset.heroTile)));
+    heroReset?.addEventListener("click", () => {
+      heroVideo.pause();
+      heroVideo.classList.remove("on");
+      if (heroReset) heroReset.hidden = true;
+      setActive("rts");
+    });
   }
 
   /* ------------------------------------------------------------ command console (` or Ctrl+K) */

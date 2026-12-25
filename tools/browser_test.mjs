@@ -80,9 +80,9 @@ const check = (name, ok, detail = "") => { results.push(`${ok ? "PASS" : "FAIL"}
 await viewport(1440, 900);
 await go("/", 2200);
 check("no blocking boot overlay", await ev(`!document.getElementById('boot')`));
-check("hero 1080p60 video playing", await ev(`(()=>{const v=document.querySelector('.hero-media video');return !!v && v.src==='' ? v.querySelector('source').src.endsWith('hero_loop_1080p.mp4') : v.currentSrc.endsWith('hero_loop_1080p.mp4') && !v.paused && v.videoWidth===1920})()`),
-  await ev(`(()=>{const v=document.querySelector('.hero-media video');return v.videoWidth+'x'+v.videoHeight+' rs='+v.readyState})()`));
-check("floating glass pill navbar", await ev(`parseFloat(getComputedStyle(document.querySelector('.site-header')).borderTopLeftRadius) >= 40`));
+check("4K sunlit hero key art loaded", await ev(`(()=>{const i=document.querySelector('.hero-art img');return !!i && i.complete && i.naturalWidth===3840})()`),
+  String(await ev(`document.querySelector('.hero-art img')?.naturalWidth||0`)));
+check("floating glass pill navbar with 4 clean links", await ev(`parseFloat(getComputedStyle(document.querySelector('.site-header')).borderTopLeftRadius) >= 40 && document.querySelectorAll('.site-header .menu > li').length === 4`));
 check("hero white CTA pill with crimson 75% OFF badge", await ev(`getComputedStyle(document.querySelector('.hero a[data-steam=hero]')).backgroundColor==='rgb(255, 255, 255)' && document.querySelector('[data-sale-badge-float]').textContent.includes('75% OFF')`));
 const heroHref = await ev(`document.querySelector('a[data-steam=hero]').href`);
 check("hero Steam link carries site UTM", heroHref.includes("utm_source=ordnix_site") && heroHref.includes("utm_content=hero"), heroHref);
@@ -93,12 +93,13 @@ check("live sale countdown populated", await ev(`(()=>{const t=document.querySel
 check("consent banner hidden with no pixel id", await ev(`!document.getElementById('consent').classList.contains('show')`));
 check("privacy-choices button hidden with no pixel id", await ev(`document.querySelector('[data-privacy-choices]').hidden`));
 await shot("d_home_hero");
-// floating spatial glass hero dock switching
-await ev(`document.querySelector('[data-hero-tile="urban"]').click(); 1`); await sleep(1000);
-check("hero dock switches to Urban CQB 1080p60 loop", await ev(`document.querySelector('[data-hero-tile="urban"]').getAttribute('aria-selected')==='true' && document.querySelector('[data-dock-ind="urban"]').classList.contains('on') && document.querySelector('.hero-media video').src.endsWith('loop_downtown.mp4')`));
+// floating spatial glass hero dock switching -> live 1080p60 in-engine video + reset
+await ev(`document.querySelector('[data-hero-tile="urban"]').click(); 1`); await sleep(1100);
+check("hero dock switches to Urban CQB 1080p60 loop", await ev(`document.querySelector('[data-hero-tile="urban"]').getAttribute('aria-selected')==='true' && document.querySelector('[data-dock-ind="urban"]').classList.contains('on') && document.querySelector('.hero-live-video').classList.contains('on') && document.querySelector('.hero-live-video').src.endsWith('loop_downtown.mp4') && !document.querySelector('[data-hero-reset]').hidden`));
 await ev(`document.querySelector('[data-hero-tile="airnaval"]').click(); 1`); await sleep(900);
-check("hero dock switches to Air & Naval 1080p60 loop", await ev(`document.querySelector('[data-hero-tile="airnaval"]').getAttribute('aria-selected')==='true' && document.querySelector('[data-dock-ind="airnaval"]').classList.contains('on') && document.querySelector('.hero-media video').src.endsWith('loop_air_naval.mp4')`));
-await ev(`document.querySelector('[data-hero-tile="rts"]').click(); 1`); await sleep(600);
+check("hero dock switches to Air & Naval 1080p60 loop", await ev(`document.querySelector('[data-hero-tile="airnaval"]').getAttribute('aria-selected')==='true' && document.querySelector('[data-dock-ind="airnaval"]').classList.contains('on') && document.querySelector('.hero-live-video').src.endsWith('loop_air_naval.mp4')`));
+await ev(`document.querySelector('[data-hero-reset]').click(); 1`); await sleep(350);
+check("hero reset returns cleanly to 4K key art", await ev(`!document.querySelector('.hero-live-video').classList.contains('on') && document.querySelector('[data-hero-reset]').hidden`));
 // dropdown
 await ev(`document.querySelector('[aria-controls=dd-support]').click(); 1`); await sleep(300);
 check("Support dropdown opens on click", await ev(`document.getElementById('dd-support').classList.contains('open')`));
@@ -158,7 +159,7 @@ await ev(`document.getElementById('console').close(); 1`);
 await ev(`document.querySelector('.gallery.small').scrollIntoView(); 1`); await sleep(1600);
 check("lazy retina 720p thumbnails load", await ev(`[...document.querySelectorAll('.gallery.small .shot img')].every(i=>i.complete && i.naturalWidth===1280)`));
 await ev(`document.querySelector('.site-footer').scrollIntoView(); 1`); await sleep(400);
-check("footer primary pill text is obsidian on pure white", (await ev(`(()=>{const b=document.querySelector('.site-footer .btn-primary'),s=getComputedStyle(b);return s.color+' / '+s.backgroundColor})()`)) === "rgb(7, 11, 17) / rgb(255, 255, 255)");
+check("footer primary pill text is obsidian on pure white", (await ev(`(()=>{const b=document.querySelector('.site-footer .btn-primary'),s=getComputedStyle(b);return s.color+' / '+s.backgroundColor})()`)) === "rgb(11, 18, 29) / rgb(255, 255, 255)");
 await ev(`window.scrollTo(0,0); 1`); await sleep(400);
 await shot("d_home_full", true);
 
@@ -210,7 +211,7 @@ check("reading progress bar moves", await ev(`parseFloat(document.querySelector(
 await ev(`window.scrollTo(0, 0); 1`); await sleep(300);
 await shot("d_eula_view");
 await go("/404.html"); await shot("d_404");
-check("404 uses root-absolute assets", await ev(`getComputedStyle(document.body).backgroundColor==='rgb(7, 11, 17)' && document.querySelector('.brand img').naturalWidth>0`));
+check("404 uses root-absolute assets", await ev(`getComputedStyle(document.body).backgroundColor==='rgb(11, 18, 29)' && document.querySelector('.brand img').naturalWidth>0`));
 
 // consent + pixel under the CSP (Reddit hosts blocked at the network: nothing leaves this machine)
 await send("Page.addScriptToEvaluateOnNewDocument", { source: `Object.defineProperty(window,'ORDNIX_CONFIG',{configurable:true,set(v){v.redditPixelId='a2_cdptest';v.redditUrl='https://www.reddit.com/user/example/';this.__c=v},get(){return this.__c}})` });
