@@ -175,7 +175,7 @@ button.chip:hover { color: #fff; border-color: rgba(255, 255, 255, .42); backgro
 .hero-media { position: absolute; inset: 0; z-index: -3; background: #9dbbd4; overflow: hidden; }
 .hero-art, .hero-art img {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 45%;
-  display: block; image-rendering: -webkit-optimize-contrast;
+  display: block;
 }
 .hero-live-video {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 45%;
@@ -186,7 +186,7 @@ button.chip:hover { color: #fff; border-color: rgba(255, 255, 255, .42); backgro
 .hero::before {
   content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none;
   background:
-    radial-gradient(62% 52% at 24% 66%, rgba(8, 14, 24, .52) 0%, rgba(8, 14, 24, .16) 58%, transparent 100%),
+    radial-gradient(46% 34% at 22% 68%, rgba(8, 14, 24, .56) 0%, rgba(8, 14, 24, .20) 56%, transparent 100%),
     linear-gradient(180deg, rgba(10, 20, 34, .14) 0%, transparent 22%, transparent 80%, rgba(9, 15, 24, .34) 100%);
 }
 .hero-tick { position: absolute; width: 26px; height: 26px; border: 1px solid rgba(255, 255, 255, .45); pointer-events: none; z-index: 2; }

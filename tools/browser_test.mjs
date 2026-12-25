@@ -80,7 +80,7 @@ const check = (name, ok, detail = "") => { results.push(`${ok ? "PASS" : "FAIL"}
 await viewport(1440, 900);
 await go("/", 2200);
 check("no blocking boot overlay", await ev(`!document.getElementById('boot')`));
-check("crisp QHD+ hero key art loaded", await ev(`(()=>{const i=document.querySelector('.hero-art img');return !!i && i.complete && i.naturalWidth>=2560})()`),
+check("crisp 3.5K tiled super-res hero loaded", await ev(`(()=>{const i=document.querySelector('.hero-art img');return !!i && i.complete && i.naturalWidth>=3528})()`),
   String(await ev(`document.querySelector('.hero-art img')?.naturalWidth||0`)));
 check("architectural spec strip visible", await ev(`!!document.querySelector('.spec-strip') && document.querySelectorAll('.spec-cell').length===5`));
 check("floating glass pill navbar with 4 clean links", await ev(`parseFloat(getComputedStyle(document.querySelector('.site-header')).borderTopLeftRadius) >= 40 && document.querySelectorAll('.site-header .menu > li').length === 4`));

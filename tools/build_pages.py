@@ -679,7 +679,7 @@ def home():
                      "sameAs": [STEAM, DISCORD, REDDIT]})
     body = f"""<section class="hero" aria-label="ORDNIX">
   <div class="hero-media">
-    <picture class="hero-art"><source srcset="{{root}}assets/img/hero/hero_keyart.webp" type="image/webp"><img src="{{root}}assets/img/hero/hero_keyart.jpg" alt="ORDNIX coastal combined-arms battlefield with F-35, Abrams tanks, and carrier strike group" width="2688" height="1512" fetchpriority="high"></picture>
+    <picture class="hero-art"><source srcset="{{root}}assets/img/hero/hero_keyart_4k.webp" type="image/webp"><img src="{{root}}assets/img/hero/hero_keyart_4k.jpg" alt="ORDNIX coastal combined-arms battlefield with F-35, Abrams tanks, and carrier strike group" width="3528" height="1984" fetchpriority="high"></picture>
     <video class="hero-live-video" muted loop playsinline preload="none" aria-hidden="true"></video>
   </div>
   <button class="hero-live-pill" type="button" data-hero-reset hidden><i class="dot" aria-hidden="true"></i>Live in-engine · Back ×</button>
@@ -752,7 +752,7 @@ def home():
 </div></section>
 {cta_band()}"""
     return page("", "ORDNIX — Command World War 3 & Jump Into Any Unit", "Theater-scale WW3 RTS + instant first-person direct control of tanks, jets, Apaches, FPV drones, ships, subs & infantry. Live on Steam Early Access for Windows & native Linux.",
-                "home", body, 0, lightbox=True, extra_head=f'<script type="application/ld+json">{ld}</script>\n')
+                "home", body, 0, lightbox=True, extra_head=f'<link rel="preload" as="image" href="{{root}}assets/img/hero/hero_keyart_4k.webp" type="image/webp" fetchpriority="high">\n<script type="application/ld+json">{ld}</script>\n')
 
 
 def game():
@@ -957,7 +957,7 @@ def play():
     strip = "".join(shot_btn(s, num=False) for s in ("shot01", "shot06", "shot08", "shot09", "shot10", "shot16"))
     body = f"""<section class="hero" aria-label="ORDNIX">
   <div class="hero-media">
-    <picture class="hero-art"><source srcset="{{root}}assets/img/hero/hero_keyart.webp" type="image/webp"><img src="{{root}}assets/img/hero/hero_keyart.jpg" alt="ORDNIX coastal combined-arms battlefield with F-35, Abrams tanks, and carrier strike group" width="2688" height="1512" fetchpriority="high"></picture>
+    <picture class="hero-art"><source srcset="{{root}}assets/img/hero/hero_keyart_4k.webp" type="image/webp"><img src="{{root}}assets/img/hero/hero_keyart_4k.jpg" alt="ORDNIX coastal combined-arms battlefield with F-35, Abrams tanks, and carrier strike group" width="3528" height="1984" fetchpriority="high"></picture>
     <video class="hero-live-video" muted loop playsinline preload="none" aria-hidden="true"></video>
   </div>
   <button class="hero-live-pill" type="button" data-hero-reset hidden><i class="dot" aria-hidden="true"></i>Live in-engine · Back ×</button>
