@@ -435,22 +435,22 @@
   if (scaleSim) {
     const SCALES = {
       "1v1": {
-        img: "shot07.jpg", badge: "1v1 DUEL", title: "Micro precision & instant takeover",
+        img: "shot07.webp", badge: "1v1 DUEL", title: "Micro precision & instant takeover",
         desc: "Tight tactical duels where every tank hull-down angle, APFSDS shot, lean corner, and FPV drone strike swings the entire match.",
         m: [["Commanders", "1 vs 1"], ["Domains", "Land + FPV"], ["Theater", "Compact"], ["Tempo", "Razor-fast"]],
       },
       "10v10": {
-        img: "shot01.jpg", badge: "10v10 SKIRMISH", title: "Combined-arms blocks & urban canyons",
+        img: "shot01.webp", badge: "10v10 SKIRMISH", title: "Combined-arms blocks & urban canyons",
         desc: "Coordinate mechanized columns, multi-storey Downtown infantry squads, AH-64E Apaches, and artillery batteries across contesting sectors.",
         m: [["Commanders", "Up to 20"], ["Domains", "Land + Air"], ["Theater", "Urban / Field"], ["Tempo", "Combined arms"]],
       },
       "30v30": {
-        img: "shot12.jpg", badge: "30v30 FRONT", title: "Full air-defense nets & carrier wings",
+        img: "shot12.webp", badge: "30v30 FRONT", title: "Full air-defense nets & carrier wings",
         desc: "Multi-layered SAM envelopes, EW jamming bubbles, fiber-optic strike drones, carrier catapult launches, and deep armored breakthroughs.",
         m: [["Commanders", "Up to 60"], ["Domains", "Land + Air + Sea"], ["Theater", "Operational"], ["Tempo", "Sustained front"]],
       },
       "100v100": {
-        img: "shot16.jpg", badge: "100v100 TOTAL WAR", title: "Theater-scale World War 3",
+        img: "shot16.webp", badge: "100v100 TOTAL WAR", title: "Theater-scale World War 3",
         desc: "Nine Dynamic World Theaters built on deterministic fixed-point Rust + Bevy simulation — zoom out for NATO map command or dive straight into one rifleman.",
         m: [["Commanders", "200 Active"], ["Domains", "All-Domain"], ["Theater", "Full Dynamic"], ["Tempo", "Total war"]],
       },
@@ -475,31 +475,31 @@
   if (armouryDeck) {
     const SUBS = {
       turret: {
-        img: "shot08.jpg", tag: "FIREPOWER // RWS & TURRETS",
+        img: "shot08.webp", tag: "FIREPOWER // RWS & TURRETS",
         title: "Stabilized turrets, RWS & missile pods",
         desc: "Equip remote weapon stations, coaxial upgrades, dual-mode ATGM pods, and main gun enhancements across 21 articulated hero vehicle classes.",
         chips: ["RWS Turrets", "ATGM Pods", "Stabilized Mounts", "SK-CR / MP-CR"],
       },
       armor: {
-        img: "shot07.jpg", tag: "SURVIVABILITY // ERA & APS",
+        img: "shot07.webp", tag: "SURVIVABILITY // ERA & APS",
         title: "Composite skirts, ERA blocks & Trophy APS",
         desc: "Layer reactive armor kits, slat cages, and hard-kill active protection systems that intercept incoming ATGMs and shaped-charge warheads physically.",
         chips: ["Reactive ERA", "Trophy APS", "Side Skirts", "Deterministic Hitboxes"],
       },
       optics: {
-        img: "shot09.jpg", tag: "SENSORS // CITV & FLIR",
+        img: "shot09.webp", tag: "SENSORS // CITV & FLIR",
         title: "Thermal CITV sights, laser rangefinders & NVG",
         desc: "Upgrade commander independent thermal viewers, White-Hot / Black-Hot FLIR, and night-vision modules tuned for Dusk, Fog, Rain, and pitch-black Night maps.",
         chips: ["CITV Thermals", "Laser Rangefinder", "FLIR Optics", "Night Vision"],
       },
       ew: {
-        img: "shot10.jpg", tag: "SPECTRUM // EW & SATCOM",
+        img: "shot10.webp", tag: "SPECTRUM // EW & SATCOM",
         title: "Electronic warfare masts & SATCOM links",
         desc: "Mount mast-elevated radio jammers, anti-drone emitters, and resilient SATCOM uplinks to counter wireless FPV swarms while keeping command links alive.",
         chips: ["EW Jammers", "SATCOM Masts", "Fiber-Optic Immune", "EMCON Ready"],
       },
       skins: {
-        img: "shot05.jpg", tag: "APPEARANCE // 768 FINISHES",
+        img: "shot05.webp", tag: "APPEARANCE // 768 FINISHES",
         title: "768 deterministic skins & Carbon-Gold armor",
         desc: "Stand out on the poured satin-epoxy hangar turntable with 768 curated finishes, including Carbon-Gold bevel armor with dark untouched tracks and running gear.",
         chips: ["768 Finishes", "Carbon-Gold Bevel", "Clean Running Gear", "Persistent in MP"],

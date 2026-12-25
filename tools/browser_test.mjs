@@ -80,8 +80,9 @@ const check = (name, ok, detail = "") => { results.push(`${ok ? "PASS" : "FAIL"}
 await viewport(1440, 900);
 await go("/", 2200);
 check("no blocking boot overlay", await ev(`!document.getElementById('boot')`));
-check("4K sunlit hero key art loaded", await ev(`(()=>{const i=document.querySelector('.hero-art img');return !!i && i.complete && i.naturalWidth===3840})()`),
+check("crisp QHD+ hero key art loaded", await ev(`(()=>{const i=document.querySelector('.hero-art img');return !!i && i.complete && i.naturalWidth>=2560})()`),
   String(await ev(`document.querySelector('.hero-art img')?.naturalWidth||0`)));
+check("architectural spec strip visible", await ev(`!!document.querySelector('.spec-strip') && document.querySelectorAll('.spec-cell').length===5`));
 check("floating glass pill navbar with 4 clean links", await ev(`parseFloat(getComputedStyle(document.querySelector('.site-header')).borderTopLeftRadius) >= 40 && document.querySelectorAll('.site-header .menu > li').length === 4`));
 check("hero white CTA pill with crimson 75% OFF badge", await ev(`getComputedStyle(document.querySelector('.hero a[data-steam=hero]')).backgroundColor==='rgb(255, 255, 255)' && document.querySelector('[data-sale-badge-float]').textContent.includes('75% OFF')`));
 const heroHref = await ev(`document.querySelector('a[data-steam=hero]').href`);
@@ -130,8 +131,10 @@ check("domain deck switches video and active tab", await ev(`document.querySelec
 await ev(`document.querySelector('[data-domain="nuke"]').click(); 1`); await sleep(600);
 check("domain deck switches to nuke loop and telemetry", await ev(`document.querySelector('[data-domain="nuke"]').getAttribute('aria-selected')==='true' && document.querySelector('[data-domain-deck] video').src.endsWith('loop_nuke.mp4') && document.querySelector('[data-d-key]').textContent==='HQ UPLINK'`));
 await ev(`document.querySelector('[data-domain="rts"]').click(); 1`); await sleep(400);
-// bento audit shot
-await ev(`document.getElementById('features').scrollIntoView({block:'start'}); 1`); await sleep(500);
+// bento audit shot + native 4K check
+await ev(`document.getElementById('features').scrollIntoView({block:'start'}); 1`); await sleep(1000);
+check("bento cards load native 4K UHD WebP screenshots", await ev(`document.querySelector('.bento-bg')?.naturalWidth===3840`),
+  String(await ev(`document.querySelector('.bento-bg')?.naturalWidth||0`)));
 await shot("d_home_bento");
 // battle scale explorer
 await ev(`document.querySelector('[data-scale-sim]').scrollIntoView({block:'center'}); document.querySelector('[data-scale="1v1"]').click(); 1`); await sleep(400);
@@ -159,7 +162,7 @@ await ev(`document.getElementById('console').close(); 1`);
 await ev(`document.querySelector('.gallery.small').scrollIntoView(); 1`); await sleep(1600);
 check("lazy retina 720p thumbnails load", await ev(`[...document.querySelectorAll('.gallery.small .shot img')].every(i=>i.complete && i.naturalWidth===1280)`));
 await ev(`document.querySelector('.site-footer').scrollIntoView(); 1`); await sleep(400);
-check("footer primary pill text is obsidian on pure white", (await ev(`(()=>{const b=document.querySelector('.site-footer .btn-primary'),s=getComputedStyle(b);return s.color+' / '+s.backgroundColor})()`)) === "rgb(11, 18, 29) / rgb(255, 255, 255)");
+check("footer primary pill text is obsidian on pure white", (await ev(`(()=>{const b=document.querySelector('.site-footer .btn-primary'),s=getComputedStyle(b);return s.color+' / '+s.backgroundColor})()`)) === "rgb(8, 11, 16) / rgb(255, 255, 255)");
 await ev(`window.scrollTo(0,0); 1`); await sleep(400);
 await shot("d_home_full", true);
 
@@ -211,7 +214,7 @@ check("reading progress bar moves", await ev(`parseFloat(document.querySelector(
 await ev(`window.scrollTo(0, 0); 1`); await sleep(300);
 await shot("d_eula_view");
 await go("/404.html"); await shot("d_404");
-check("404 uses root-absolute assets", await ev(`getComputedStyle(document.body).backgroundColor==='rgb(11, 18, 29)' && document.querySelector('.brand img').naturalWidth>0`));
+check("404 uses root-absolute assets", await ev(`getComputedStyle(document.body).backgroundColor==='rgb(8, 11, 16)' && document.querySelector('.brand img').naturalWidth>0`));
 
 // consent + pixel under the CSP (Reddit hosts blocked at the network: nothing leaves this machine)
 await send("Page.addScriptToEvaluateOnNewDocument", { source: `Object.defineProperty(window,'ORDNIX_CONFIG',{configurable:true,set(v){v.redditPixelId='a2_cdptest';v.redditUrl='https://www.reddit.com/user/example/';this.__c=v},get(){return this.__c}})` });

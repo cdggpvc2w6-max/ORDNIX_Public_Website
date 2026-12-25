@@ -471,6 +471,18 @@ def hero_dock():
 </div>"""
 
 
+def spec_strip():
+    return """<div class="spec-strip" aria-label="Build overview">
+  <div class="wrap spec-strip-grid">
+    <div class="spec-cell"><span>Status</span><b><i class="dot" aria-hidden="true"></i>Build 6.6.11 Live</b></div>
+    <div class="spec-cell"><span>Battle Scale</span><b>1v1 → 100v100 + FP</b></div>
+    <div class="spec-cell"><span>Order of Battle</span><b>8 Nations · 21 Classes</b></div>
+    <div class="spec-cell"><span>Platforms</span><b>Win &amp; Native Linux</b></div>
+    <div class="spec-cell sale" data-sale-block><span>Winter Sale · 75% Off</span><b data-countdown>Ends Jan 4</b></div>
+  </div>
+</div>"""
+
+
 def bento_grid():
     cards = [
         ("span-7", "shot08", "01 // INSTANT TAKEOVER", "Command the theater — press [I] to fight yourself",
@@ -493,7 +505,7 @@ def bento_grid():
          "Fixed-point integer simulation with zero dice rolls — identical lockstep hashes across Windows and native Linux cross-play."),
     ]
     return '<div class="bento">' + "".join(
-        f'<article class="bento-card {sp} reveal"><img class="bento-bg" src="{{root}}assets/img/shots/{sid}_thumb.webp" alt="{esc(t)}" width="1280" height="720" loading="lazy">'
+        f'<article class="bento-card {sp} reveal"><picture><source srcset="{{root}}assets/img/shots/{sid}.webp" type="image/webp"><img class="bento-bg" src="{{root}}assets/img/shots/{sid}.jpg" alt="{esc(t)}" width="3840" height="2160" loading="lazy"></picture>'
         f'<span class="bento-tag">{tag}</span><h3>{esc(t)}</h3><p>{esc(d)}</p></article>'
         for sp, sid, tag, t, d in cards
     ) + '</div>'
@@ -509,7 +521,7 @@ def scale_sim():
   </div>
   <div class="scale-stage">
     <div class="scale-img">
-      <img src="{root}assets/img/shots/shot16.jpg" alt="ORDNIX battle scale preview" width="1920" height="1080" loading="lazy">
+      <img src="{root}assets/img/shots/shot16.webp" alt="ORDNIX battle scale preview" width="3840" height="2160" loading="lazy">
       <span class="hud-tag" data-scale-badge>100v100 TOTAL WAR</span>
     </div>
     <div class="scale-info">
@@ -545,7 +557,7 @@ def armoury_deck():
       <div class="cta-row" style="margin-top:12px"><a class="btn btn-sm" data-link="steam-news" href="{STEAM_NEWS}">Build 6.6.11 Notes</a><a class="btn btn-sm btn-primary" data-steam="armoury" href="{STEAM}">{I['play']}<span data-sale-cta>Play on Steam</span></a></div>
     </div>
     <div class="armoury-visual">
-      <img src="{{root}}assets/img/shots/shot08.jpg" alt="3D Armoury preview" width="1920" height="1080" loading="lazy">
+      <img src="{{root}}assets/img/shots/shot08.webp" alt="3D Armoury preview" width="3840" height="2160" loading="lazy">
       <span class="hud-tag" data-armoury-tag>FIREPOWER // RWS &amp; TURRETS</span>
     </div>
   </div>
@@ -619,7 +631,7 @@ def velocity_timeline():
 
 
 def cta_band(title="The front won't hold itself.", lead="Live now on Steam Early Access for Windows &amp; native Linux — jump into Build 6.6.11 today.", tag="cta"):
-    return f"""<section class="cta-band" style="{bg('assets/img/hero_panorama.jpg')}"><div class="wrap reveal">
+    return f"""<section class="cta-band" style="{bg('assets/img/shots/shot11.webp')}"><div class="wrap reveal">
   <span class="kicker">Build 6.6.11 · Live on Steam Early Access</span><h2>{title}</h2><p class="lead">{lead}</p>
   <div class="cta-row"><a class="btn btn-primary btn-lg" data-steam="{tag}" href="{STEAM}">{I['play']}<span data-sale-cta>Play on Steam</span></a>
   <a class="btn btn-lg" data-link="discord" href="{DISCORD}" hidden>{I['discord']}<span>Join Discord</span></a>
@@ -667,7 +679,7 @@ def home():
                      "sameAs": [STEAM, DISCORD, REDDIT]})
     body = f"""<section class="hero" aria-label="ORDNIX">
   <div class="hero-media">
-    <picture class="hero-art"><source srcset="{{root}}assets/img/hero/hero_keyart.webp" type="image/webp"><img src="{{root}}assets/img/hero/hero_keyart.jpg" alt="ORDNIX coastal combined-arms battlefield with F-35, Abrams tanks, and carrier strike group" width="3840" height="2160" fetchpriority="high"></picture>
+    <picture class="hero-art"><source srcset="{{root}}assets/img/hero/hero_keyart.webp" type="image/webp"><img src="{{root}}assets/img/hero/hero_keyart.jpg" alt="ORDNIX coastal combined-arms battlefield with F-35, Abrams tanks, and carrier strike group" width="2688" height="1512" fetchpriority="high"></picture>
     <video class="hero-live-video" muted loop playsinline preload="none" aria-hidden="true"></video>
   </div>
   <button class="hero-live-pill" type="button" data-hero-reset hidden><i class="dot" aria-hidden="true"></i>Live in-engine · Back ×</button>
@@ -687,55 +699,56 @@ def home():
     {hero_dock()}
   </div>
 </section>
-{ticker()}
-<section class="section" id="features"><div class="wrap">
-  {section_head("All-domain warfare", "Every arm of a modern war", "Nine pillars fused into one deterministic fixed-point Rust + Bevy simulation — every frame captured directly in-engine from 8K masters.")}
+{spec_strip()}
+<section class="section band band-gunmetal" id="features"><div class="wrap">
+  {section_head("All-domain warfare", "Every arm of a modern war", "Nine pillars fused into one deterministic fixed-point Rust + Bevy simulation — every frame captured directly in-engine at 4K UHD.")}
   {bento_grid()}
 </div></section>
-<div class="divider"></div>
-<section class="section" id="showcase"><div class="wrap">
+<section class="section band band-photo" id="showcase" style="background-image:url('{{root}}assets/img/shots/shot01.webp')"><div class="wrap">
   {section_head("Live 1080p60 showcase", "Command ↔ Direct Control", "Switch combat domains below to watch real 8K-supersampled 1080p60 in-engine loops across land, urban canyons, storms, stealth air, nuclear release, and sea.")}
   {domain_deck()}
-  <div class="stats reveal" style="margin-top:34px"><div class="stat"><b>8</b><span>Nations</span></div><div class="stat"><b>21</b><span>Hero vehicle classes</span></div><div class="stat"><b>100v100</b><span>Largest battles</span></div><div class="stat"><b>9</b><span>Dynamic World Theaters</span></div></div>
+  <div class="stats reveal" style="margin-top:30px"><div class="stat"><b>8</b><span>Nations</span></div><div class="stat"><b>21</b><span>Hero vehicle classes</span></div><div class="stat"><b>100v100</b><span>Largest battles</span></div><div class="stat"><b>9</b><span>Dynamic World Theaters</span></div></div>
 </div></section>
-<section class="section tight" id="scale"><div class="wrap">
+<section class="section band band-titanium" id="scale"><div class="wrap">
   {section_head("Battle scale explorer", "From 1v1 duels to 100v100 wars", "Click any scale tier to see how the same deterministic front expands across 9 Dynamic World Theaters.")}
   {scale_sim()}
+  <div style="margin-top:clamp(48px,6vw,78px)" id="armoury">
+    {section_head("Build 6.6.11 // Live hangar", "The 3D Armoury", "Inspect the five core upgrade pillars powering 6,400+ deterministic parts and 768 finishes on a live satin-epoxy turntable.")}
+    {armoury_deck()}
+  </div>
 </div></section>
-<section class="section" id="armoury"><div class="wrap">
-  {section_head("Build 6.6.11 // Live hangar", "The 3D Armoury", "Inspect the five core upgrade pillars powering 6,400+ deterministic parts and 768 finishes on a live satin-epoxy turntable.")}
-  {armoury_deck()}
-</div></section>
-<div class="divider"></div>
-<section class="section" id="nations"><div class="wrap">
+<section class="section band band-maritime" id="nations" style="background-image:url('{{root}}assets/img/hero_panorama.webp')"><div class="wrap">
   {section_head("Order of battle", "Eight nations, real doctrine", "Select any nation to inspect its verified doctrinal profile, signature units, and real roster gaps.")}
   {nation_deck()}
 </div></section>
-<section class="section tight" id="media"><div class="wrap">
+<section class="section tight band band-cinema" id="media"><div class="wrap">
   {section_head("Intel // Media", "Watch both Dec 2026 trailers", "1080p60 real in-engine gameplay mastered from 8K captures — zero paint-overs, zero CGI.")}
   <div class="grid g2">{trailer_card(1, "Trailer 01 · Theater & FP · 0:46", T1_CAP)}{trailer_card(2, "Trailer 02 · Fleet & Downtown · 0:39", T2_CAP)}</div>
   <div class="gallery small" style="margin-top:14px">{strip}</div>
   <div class="cta-row" style="margin-top:22px"><a class="btn" href="{{root}}media/">Filter all 16 4K screenshots</a><a class="btn" href="{{root}}press/">Press &amp; creator kit</a></div>
 </div></section>
-<div class="divider"></div>
-<section class="section" id="modes"><div class="wrap">
+<section class="section band band-ops" id="modes"><div class="wrap">
   {section_head("Operations", "Live now vs. locked during Beta", "Transparent status on every mode in Build 6.6.11.")}
   <div class="grid g3">{modes_grid()}</div>
   <div class="note reveal" style="margin-top:22px"><b>Ranked 6v6 Roadmap:</b> Seven tiers (IRON to WARLORD), eight-week seasons, deterministic hash arbitration, and Windows platform security checks unlock once Multiplayer Beta completes. <a href="{{root}}game/#ranked">Full Ranked roadmap</a> · <a href="{{root}}support/#eligibility">Check PC eligibility</a>.</div>
+  <div style="margin-top:clamp(44px,6vw,72px)" id="updates">
+    {section_head("Rapid Early Access velocity", "Shipped in the Build 6.6 cycle", "Frequent public patch notes tied to every Steam BuildID across Windows and native Linux.")}
+    {velocity_timeline()}
+    <div class="cta-row" style="margin-top:22px"><a class="btn" data-link="steam-news" href="{STEAM_NEWS}">Read patch notes on Steam</a><a class="btn" href="{{root}}legal/third-party/">AI &amp; third-party disclosure</a></div>
+  </div>
 </div></section>
-<section class="section tight" id="updates"><div class="wrap">
-  {section_head("Rapid Early Access velocity", "Shipped in the Build 6.6 cycle", "Frequent public patch notes tied to every Steam BuildID across Windows and native Linux.")}
-  {velocity_timeline()}
-  <div class="cta-row" style="margin-top:24px"><a class="btn" data-link="steam-news" href="{STEAM_NEWS}">Read patch notes on Steam</a><a class="btn" href="{{root}}legal/third-party/">AI &amp; third-party disclosure</a></div>
-</div></section>
-<section class="section tight" id="requirements"><div class="wrap">
-  {section_head("Hardware", "System requirements (Windows & Linux)")}
-  <div class="panel reveal" style="padding:10px 16px">{req_table()}</div>
-</div></section>
-<section class="section tight" id="faq"><div class="wrap">
-  {section_head("Field manual", "Questions, answered")}
-  <div class="faq reveal">{faq_items(["what-is-ordnix", "price", "direct-control", "multiplayer-modes", "platforms", "ai"])}</div>
-  <div class="cta-row" style="margin-top:22px"><a class="btn" href="{{root}}support/#faq">All answers</a><a class="btn" href="{{root}}support/">Support</a></div>
+<section class="section tight band band-intel" id="requirements"><div class="wrap">
+  <div class="intel-grid">
+    <div>
+      {section_head("Hardware", "System requirements")}
+      <div class="panel reveal" style="padding:10px 16px">{req_table()}</div>
+    </div>
+    <div id="faq">
+      {section_head("Field manual", "Questions, answered")}
+      <div class="faq reveal">{faq_items(["what-is-ordnix", "price", "direct-control", "multiplayer-modes", "platforms", "ai"])}</div>
+      <div class="cta-row" style="margin-top:18px"><a class="btn" href="{{root}}support/#faq">All answers</a><a class="btn" href="{{root}}support/">Support</a></div>
+    </div>
+  </div>
 </div></section>
 {cta_band()}"""
     return page("", "ORDNIX — Command World War 3 & Jump Into Any Unit", "Theater-scale WW3 RTS + instant first-person direct control of tanks, jets, Apaches, FPV drones, ships, subs & infantry. Live on Steam Early Access for Windows & native Linux.",
@@ -743,7 +756,7 @@ def home():
 
 
 def game():
-    body = f"""{page_hero("Game", "The game // Build 6.6.11", "Command the theater. Fight in the seat.", "1v1 duels to 100v100 combined-arms wars with instant first-person takeover, multi-storey Downtown cities, a live 3D Armoury, and Windows &amp; native Linux cross-play.", "assets/img/shots/shot01.jpg")}
+    body = f"""{page_hero("Game", "The game // Build 6.6.11", "Command the theater. Fight in the seat.", "1v1 duels to 100v100 combined-arms wars with instant first-person takeover, multi-storey Downtown cities, a live 3D Armoury, and Windows &amp; native Linux cross-play.", "assets/img/shots/shot01.webp")}
 <section class="section" id="overview"><div class="wrap"><div class="split">
   <div class="reveal"><span class="kicker">Overview</span><h2>Two games fused into one simulation</h2>
     <p class="lead">Run the entire front with NATO symbology — then press a key to step straight into any tank turret, rifle sight, Apache cockpit, FPV drone goggles, or submarine periscope.</p>
@@ -788,7 +801,7 @@ def media():
         for k, label in [("all", "All (16)"), ("urban", "Downtown & CQB"), ("armor", "Armor & Ground"),
                          ("air", "Air & Nukes"), ("naval", "Naval & Subs"), ("command", "Theater Command")]
     )
-    body = f"""{page_hero("Media", "Media // Dec 2026 8K Masters", "Trailers & screenshots", "Every video and screenshot is real in-engine footage from ORDNIX, mastered from 8K captures.", "assets/img/shots/shot06.jpg")}
+    body = f"""{page_hero("Media", "Media // Dec 2026 8K Masters", "Trailers & screenshots", "Every video and screenshot is real in-engine footage from ORDNIX, mastered from 8K captures.", "assets/img/shots/shot06.webp")}
 <section class="section" id="trailers"><div class="wrap">
   {section_head("Trailers", "Watch the war")}
   <div class="player reveal" data-player="1">
@@ -835,7 +848,7 @@ def support():
         ("t-report", "Reporting a bug", "Share what happened on <a data-link='discord' href='" + DISCORD + "'>Discord</a> or the Steam Community discussions. Privacy-safe logs in <code>diagnostics/incident-*.log</code> contain only codes/offsets (no personal paths)."),
     ]
     trouble_html = "".join(f'<details id="{i}"><summary>{t}</summary><div class="ans"><p>{a}</p></div></details>' for i, t, a in trouble)
-    body = f"""{page_hero("Support", "Support // Field manual", "How can we help?", "Updated for Build 6.6.11 (Windows &amp; native Linux). Search the FAQ, check Ranked readiness, or report a bug.", "assets/img/shots/shot12.jpg")}
+    body = f"""{page_hero("Support", "Support // Field manual", "How can we help?", "Updated for Build 6.6.11 (Windows &amp; native Linux). Search the FAQ, check Ranked readiness, or report a bug.", "assets/img/shots/shot12.webp")}
 <section class="section tight"><div class="wrap"><div class="support-nav">{nav}</div></div></section>
 <section class="section" id="faq"><div class="wrap">
   {section_head("FAQ", "Frequently asked questions")}
@@ -897,7 +910,7 @@ def support():
 
 
 def press():
-    body = f"""{page_hero("Press", "Press & Creators", "Press kit", "Everything you need to cover or stream ORDNIX: facts, Dec 2026 trailers, 16 screenshots, logos, and free review keys.", "assets/img/shots/shot11.jpg")}
+    body = f"""{page_hero("Press", "Press & Creators", "Press kit", "Everything you need to cover or stream ORDNIX: facts, Dec 2026 trailers, 16 screenshots, logos, and free review keys.", "assets/img/shots/shot11.webp")}
 <section class="section"><div class="wrap"><div class="split" style="align-items:start">
   <div class="reveal"><span class="kicker">Fact sheet</span><h2>ORDNIX at a glance</h2>
     <div class="panel" id="factsheet" style="padding:6px 16px"><div style="overflow-x:auto"><table class="spec"><tbody>
@@ -944,7 +957,7 @@ def play():
     strip = "".join(shot_btn(s, num=False) for s in ("shot01", "shot06", "shot08", "shot09", "shot10", "shot16"))
     body = f"""<section class="hero" aria-label="ORDNIX">
   <div class="hero-media">
-    <picture class="hero-art"><source srcset="{{root}}assets/img/hero/hero_keyart.webp" type="image/webp"><img src="{{root}}assets/img/hero/hero_keyart.jpg" alt="ORDNIX coastal combined-arms battlefield with F-35, Abrams tanks, and carrier strike group" width="3840" height="2160" fetchpriority="high"></picture>
+    <picture class="hero-art"><source srcset="{{root}}assets/img/hero/hero_keyart.webp" type="image/webp"><img src="{{root}}assets/img/hero/hero_keyart.jpg" alt="ORDNIX coastal combined-arms battlefield with F-35, Abrams tanks, and carrier strike group" width="2688" height="1512" fetchpriority="high"></picture>
     <video class="hero-live-video" muted loop playsinline preload="none" aria-hidden="true"></video>
   </div>
   <button class="hero-live-pill" type="button" data-hero-reset hidden><i class="dot" aria-hidden="true"></i>Live in-engine · Back ×</button>
