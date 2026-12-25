@@ -137,10 +137,11 @@ REQ = [
     ("Notes", "SSD recommended", "SSD recommended"),
 ]
 
+AI_PROPS = ("Additionally, 15 static battlefield fortification props were generated offline using local open-weight "
+            "3D-generation models, then decimated to LOD chains, PBR-packed, bounds-validated, and curated before shipping.")
 AI_TEXT = ("ORDNIX was made with AI coding tools: AI coding assistants wrote the game's program code, its parameter files and its "
-           "written text under the developer's direction, and the developer reviewed, tested and decided what shipped. The game "
-           "contains no AI-generated media: no machine-learning model generated any image, sound or music; every image is rendered "
-           "by the game's own procedural code and every sound is synthesized by the game's own code.")
+           "written text under the developer's direction, and the developer reviewed, tested and decided what shipped. "
+           + AI_PROPS)
 
 FAQ = [  # id, category, question, answer (HTML; {root} is filled in per page)
     ("what-is-ordnix", "general", "What is ORDNIX?", "A theater-scale real-time strategy wargame: you command one front of World War 3, from a 1v1 duel on a 2.7 km front to a 100v100 war on a 6+ km theater. It runs on a deterministic simulation where every shell, radio link and soldier is simulated, so what you see is what happened."),
@@ -681,7 +682,7 @@ def press():
   </div></div></section>
 <section class="section tight"><div class="wrap"><div class="grid g2">
   <div class="panel reveal"><h3>Streaming and videos</h3><p>Welcome, including on monetized channels, as long as content isn't presented as endorsed by the developer, doesn't sell the game's assets on their own, and doesn't promote cheating or harassment (EULA section 8).</p></div>
-  <div class="panel reveal"><h3>Made with AI coding tools</h3><p>AI coding assistants wrote the code and text under the developer's direction. The game contains no AI-generated images, sound or music. <a href="{{root}}legal/third-party/">Full disclosure</a>.</p></div>
+  <div class="panel reveal"><h3>Made with AI coding tools</h3><p>AI coding assistants wrote the code and text under the developer's direction. {AI_PROPS} <a href="{{root}}legal/third-party/">Full disclosure</a>.</p></div>
 </div></div></section>"""
     return page("press", "Press kit: ORDNIX", "ORDNIX press kit: fact sheet, description, trailers, screenshots, logos and capsules.", "press", body, 1)
 
