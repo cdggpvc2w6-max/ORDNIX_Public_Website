@@ -32,6 +32,13 @@ window.ORDNIX_CONFIG = {
   // (the support channel the game's EULA names).
   supportEmail: "",
 
+  // Public press / creator review-key contact shown on /press/#creators.
+  pressEmail: "canadiandemiray@gmail.com",
+
+  // First-party self-hosted telemetry endpoint (DigitalOcean VM behind Caddy HTTPS).
+  // Set to "" to disable beacons entirely. Visit ?ordnix_ignore=1 once to exclude your browser.
+  telemetryUrl: "https://t.ordnix.ca/e",
+
   // UTM tags added to every Steam button on the site (Steamworks > Marketing & Visibility > UTM Analytics).
   // Visitors who arrive with their own utm_* tags (e.g. from a Reddit ad) keep those instead.
   siteUtm: { utm_source: "ordnix_site", utm_medium: "website", utm_campaign: "site_b6611" }

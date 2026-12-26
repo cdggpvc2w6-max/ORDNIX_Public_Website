@@ -82,7 +82,10 @@ await go("/", 2200);
 check("no blocking boot overlay", await ev(`!document.getElementById('boot')`));
 check("crisp 3.5K tiled super-res hero loaded", await ev(`(()=>{const i=document.querySelector('.hero-art img');return !!i && i.complete && i.naturalWidth>=3528})()`),
   String(await ev(`document.querySelector('.hero-art img')?.naturalWidth||0`)));
-check("architectural spec strip visible", await ev(`!!document.querySelector('.spec-strip') && document.querySelectorAll('.spec-cell').length===5`));
+check("architectural spec strip visible", await ev(`!!document.querySelector('.spec-strip') && [...document.querySelectorAll('.spec-cell')].filter(c=>!c.hidden).length===5`));
+check("hero shows promotional key art tag and 1-line subhead", await ev(`!!document.querySelector('.hero-art-tag') && document.querySelector('.hero-art-tag').textContent.toLowerCase().includes('promotional') && !!document.querySelector('.hero-sub')`));
+check("zero broken images on home page", await ev(`[...document.images].filter(i=>i.complete && i.naturalWidth===0).length===0`),
+  JSON.stringify(await ev(`[...document.images].filter(i=>i.complete && i.naturalWidth===0).map(i=>i.getAttribute('src'))`)));
 check("floating glass pill navbar with 4 clean links", await ev(`parseFloat(getComputedStyle(document.querySelector('.site-header')).borderTopLeftRadius) >= 40 && document.querySelectorAll('.site-header .menu > li').length === 4`));
 check("hero white CTA pill with crimson 75% OFF badge", await ev(`getComputedStyle(document.querySelector('.hero a[data-steam=hero]')).backgroundColor==='rgb(255, 255, 255)' && document.querySelector('[data-sale-badge-float]').textContent.includes('75% OFF')`));
 const heroHref = await ev(`document.querySelector('a[data-steam=hero]').href`);
@@ -133,7 +136,7 @@ check("domain deck switches to nuke loop and telemetry", await ev(`document.quer
 await ev(`document.querySelector('[data-domain="rts"]').click(); 1`); await sleep(400);
 // bento audit shot + native 4K check
 await ev(`document.getElementById('features').scrollIntoView({block:'start'}); 1`); await sleep(1000);
-check("bento cards load native 4K UHD WebP screenshots", await ev(`document.querySelector('.bento-bg')?.naturalWidth===3840`),
+check("bento cards load crisp 1280px WebP thumbs", await ev(`document.querySelector('.bento-bg')?.naturalWidth===1280`),
   String(await ev(`document.querySelector('.bento-bg')?.naturalWidth||0`)));
 await shot("d_home_bento");
 // battle scale explorer
@@ -228,6 +231,9 @@ check("Allow loads the pixel queue", await ev(`typeof window.rdt==='function'`))
 const cspHits = logs.slice(before).filter((l) => /Content Security Policy|Refused/.test(l));
 check("CSP does not block the pixel script", cspHits.length === 0, cspHits.join(" | "));
 check("consent remembered", await ev(`localStorage.getItem('ordnix_consent')==='granted'`));
+await go("/?ordnix_ignore=1");
+check("?ordnix_ignore=1 permanently disables telemetry", await ev(`localStorage.getItem('ordnix_ignore')==='1'`));
+await ev(`localStorage.removeItem('ordnix_ignore'); 1`);
 
 // ---------------------------------------------------------------- tablet (768px)
 await send("Page.removeScriptToEvaluateOnNewDocument", { identifier: "1" }).catch(() => {});

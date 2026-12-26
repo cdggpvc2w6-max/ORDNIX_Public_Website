@@ -26,10 +26,10 @@ esc = html.escape
 # The one inline script: flags JS-on before first paint, so no-JS visitors never get hidden (.reveal) content.
 JS_FLAG = 'document.documentElement.classList.add("js")'
 JS_FLAG_HASH = "sha256-" + base64.b64encode(hashlib.sha256(JS_FLAG.encode()).digest()).decode()
-# Static host, no headers: the policy rides in a meta tag. Reddit hosts are allowed for the consent-gated pixel only.
+# Static host, no headers: the policy rides in a meta tag. Reddit hosts for consent-gated pixel; t.ordnix.ca for first-party cookieless telemetry.
 CSP = ("default-src 'self'; "
        f"script-src 'self' '{JS_FLAG_HASH}' https://www.redditstatic.com; "
-       "connect-src 'self' https://*.reddit.com https://*.redditstatic.com; "
+       "connect-src 'self' https://t.ordnix.ca https://*.reddit.com https://*.redditstatic.com; "
        "img-src 'self' data: https://*.reddit.com https://*.redditstatic.com; "
        "style-src 'self' 'unsafe-inline'; font-src 'self'; media-src 'self'; frame-src 'none'; "
        "object-src 'none'; base-uri 'self'; form-action 'none'")
@@ -123,7 +123,7 @@ FEATURES = [
 ]
 
 MODES = [
-    ("front", "LIVE", "ok", "Skirmish vs AI", "Solo battles at any size from 1v1 duels to 100v100 wars across every nation, 9 Dynamic World Theaters, Downtown cities, and weather conditions."),
+    ("front", "LIVE", "ok", "Offline Skirmish vs AI", "Solo offline battles (no always-online DRM) from 1v1 duels to 100v100 wars across 8 nations, 9 Dynamic World Theaters, Downtown cities, and weather conditions."),
     ("shield", "LIVE", "ok", "Duel Practice", "Solo practice on a ranked theater map against AI commanders — dial in armor micro, FPV runs, and direct unit control at your own pace."),
     ("net", "BETA", "beta", "Multiplayer Beta", "Online play live across a 6-region global relay mesh with Windows and native Linux cross-play, redesigned Multiplayer Hub, and friend invites."),
     ("replay", "LIVE", "ok", "Battle Archive", "Every battle records itself. Re-fight any war shell-for-shell at up to x1000, from either side's fog of war."),
@@ -140,7 +140,7 @@ REQ = [
     ("Processor", "Quad-core ~3 GHz (Intel Core i5-4460 / AMD Ryzen 3 1200)", "6-core (AMD Ryzen 5 3600 / Intel Core i5-10400)"),
     ("Memory", "8 GB RAM", "16 GB RAM"),
     ("Graphics", "Vulkan 1.2 or DirectX 12 GPU with 2 GB VRAM (GeForce GTX 960 / Radeon RX 470)", "GeForce GTX 1660 / Radeon RX 5600 XT (6 GB VRAM) or better"),
-    ("Network", "Broadband Internet connection", "Broadband Internet connection"),
+    ("Network", "Optional for offline Skirmish & Battle Archive; broadband for Multiplayer Beta", "Broadband Internet connection for Multiplayer Beta"),
     ("Storage", "1 GB available space", "1 GB available space"),
     ("Notes", "SSD recommended", "SSD recommended"),
 ]
@@ -161,7 +161,7 @@ AI_TEXT = ("ORDNIX was made with AI coding tools and selected offline pre-genera
 FAQ = [  # id, category, question, answer (HTML; {root} is filled in per page)
     ("what-is-ordnix", "general", "What is ORDNIX?", "A theater-scale real-time strategy wargame for Windows and native Linux where you command one front of World War 3 (1v1 to 100v100) and can instantly jump into first-person direct control of any tank, infantryman, Apache, fighter jet, FPV drone, ship, or submarine. Built on a deterministic fixed-point Rust + Bevy simulation."),
     ("release", "buying", "Is ORDNIX out now?", "Yes. ORDNIX is live now in Steam Early Access (launched October 4, 2026) and updated rapidly — currently on <b>Build 6.6.11</b>. <a data-link='steam-news' href='" + STEAM_NEWS + "'>Read the latest patch notes on Steam</a>."),
-    ("price", "buying", "How much does it cost?", "Regular Early Access price is <b>$24.99 USD / CDN$ 29.99</b> (and currently <b>75% off during the Steam Winter Sale through January 4, 2027</b>). Base price reflects Early Access and is planned to rise as major systems and modes finish."),
+    ("price", "buying", "How much does it cost?", "Regular Early Access price is <b>$24.99 USD / CDN$ 29.99</b><span data-sale-note> (currently <b>75% off during the Steam Winter Sale through January 4, 2027</b>)</span>. Base price reflects Early Access and is planned to rise as major systems and modes finish."),
     ("refunds", "buying", "What about refunds?", "Purchases, payment and refunds are handled by Steam under the Steam Refund Policy (EULA section 10)."),
     ("early-access", "buying", "What is live vs. still in development in Early Access?", "<b>Live now (Build 6.6.11):</b> solo Skirmish &amp; Duel Practice (1v1 to 100v100), instant first-person direct control, 8 nations &amp; 21 hero vehicle classes, 9 Dynamic World Theaters, multi-storey Downtown cities, the live 3D Armoury (6,400+ upgrades, 768 skins), Battle Archive replays, and a 6-region Windows/Linux Multiplayer Beta. <b>Still coming:</b> unlocking Ranked 6v6, Zombies &amp; AI Model battles, spoken tactical voice lines (currently 0/357), 7 infantry-only controller bindings, and campaigns."),
     ("platforms", "technical", "Which platforms is it on?", "<b>Windows PC (10/11, 64-bit)</b> and <b>native Linux (64-bit, GLIBC 2.39+)</b> through Steam — with cross-OS multiplayer parity on the same protocol and deterministic simulation. Controller and touch input are supported; Steam Deck isn't Verified yet."),
@@ -172,13 +172,13 @@ FAQ = [  # id, category, question, answer (HTML; {root} is filled in per page)
     ("victory", "gameplay", "How do you win a battle?", "Five victory conditions: Conquest, Destruction, CTF, King of the Hill and Annihilation, across 9 Dynamic World Theaters and multi-storey Downtown urban maps."),
     ("nukes", "gameplay", "Are there nuclear weapons?", "Tactical nuclear release is in, with real counterplay. Authorize a release and both sides get the launch warning: scatter, intercept the bomber, or break the attacker's command link and scrub it."),
     ("replays", "gameplay", "Are there replays?", "Every battle records itself in the <span class='ui'>BATTLE ARCHIVE</span>. Re-fight any war at up to x1000, from your fog or the enemy's. Replays store the orders and re-simulate the whole battle shell for shell."),
-    ("multiplayer-modes", "multiplayer", "How does multiplayer work right now?", "<b>Multiplayer Beta is live</b> through the redesigned Multiplayer Hub across a <b>6-region global relay mesh</b> (US, Europe, SE Asia, India, Australia) with automatic ping-based routing, friend invites, and Windows–Linux cross-play. Ranked 6v6, Zombies, and Fight Against AI Model remain locked while Beta testing continues."),
+    ("multiplayer-modes", "multiplayer", "How does multiplayer work right now?", "<b>Multiplayer Beta is live</b> through the redesigned Multiplayer Hub across a <b>6-region global relay mesh</b> (North America, Europe, Asia-Pacific &amp; Oceania) with automatic ping-based routing, friend invites, and Windows–Linux cross-play. Ranked 6v6, Zombies, and Fight Against AI Model remain locked while Beta testing continues."),
     ("servers", "multiplayer", "Are there dedicated servers?", "Multiplayer Beta runs across a 6-region global relay mesh for clean NAT traversal and ping-based routing, while deterministic lockstep keeps bandwidth tiny — only player orders cross the wire, identical across Windows and native Linux."),
     ("friends", "multiplayer", "How do I play with a friend?", "Both players launch ORDNIX (same build, own Steam copy). Open the redesigned <span class='ui'>MULTIPLAYER HUB</span>, invite your friend directly via the Steam friends list / overlay, and jump into a lobby or match together. <a href='{root}support/#multiplayer'>Full multiplayer guide</a>."),
     ("disconnect", "multiplayer", "What happens if I disconnect?", "The war never freezes. The moment a seat goes silent, an AI regent at that commander's rank takes the army and fights on. The seat stays yours for the match, and <span class='ui'>RECONNECT</span> hands it straight back."),
     ("family-sharing", "multiplayer", "Can I play online with a Family Shared copy?", "No. Online play verifies that each player's own Steam account owns the game. Skirmish still works offline."),
     ("ranked-unlock", "ranked", "When does ranked unlock?", "Ranked 6v6 is currently <b>locked during Multiplayer Beta</b>. When opened, it is planned to unlock at 250 lifetime rated XP (or any prior ranked game) on a single 6v6 Conquest ladder."),
-    ("ranked-security", "ranked", "Why does ranked ask about Secure Boot and TPM?", "When Ranked opens, it requires Windows platform security (Secure Boot, TPM, Memory Integrity and Kernel DMA Protection) to protect ladder integrity. Casual Multiplayer Beta doesn't require these checks. SteamOS/Proton may not report Windows security checks. <a href='{root}support/#eligibility'>Run the eligibility checker</a>."),
+    ("ranked-security", "ranked", "Why does ranked ask about Secure Boot and TPM?", "Skirmish and 6-region Multiplayer Beta run natively on Linux today without these checks. When Ranked 6v6 opens, Windows Ranked requires platform security (Secure Boot, TPM, Memory Integrity and Kernel DMA Protection) to protect ladder integrity; Linux/SteamOS Ranked attestation is still being evaluated. <a href='{root}support/#eligibility'>Run the eligibility checker</a>."),
     ("ranked-tiers", "ranked", "How do tiers and seasons work?", "Seven tiers on published MMR floors: IRON, BRONZE (900), SILVER (1000), GOLD (1100), PLATINUM (1200), DIAMOND (1350) and WARLORD (1500). Seasons run eight weeks; your record, all-time peak and earned Armoury cosmetics survive the roll."),
     ("fair-play", "ranked", "How is cheating handled?", "ORDNIX runs on deterministic lockstep. A full simulation-state hash is compared across clients; if clients disagree, the match is void. Only orders cross the wire, never positions, health or outcomes, and you can only match against an identical build."),
     ("requirements", "technical", "What are the system requirements?", "Minimum: Windows 10 64-bit or Native Linux 64-bit (GLIBC 2.39+), quad-core ~3 GHz CPU, 8 GB RAM, and a Vulkan 1.2 or DirectX 12 GPU with 2 GB VRAM (GTX 960 / RX 470). Recommended: 6 cores, 16 GB RAM, GTX 1660 / RX 5600 XT (6 GB) or better. SSD recommended. <a href='{root}support/#requirements'>Full table</a>."),
@@ -187,7 +187,7 @@ FAQ = [  # id, category, question, answer (HTML; {root} is filled in per page)
     ("accessibility", "technical", "What accessibility options are there?", "In <span class='ui'>OPTIONS</span>: <span class='ui'>REDUCED FLASH</span> for photosensitivity (on by default), <span class='ui'>UI SCALE</span>, and <span class='ui'>MASTER VOLUME</span> + 4D audio output profiles."),
     ("wont-start", "technical", "The game won't start or crashes. What can I check?", "Builds 6.6.3–6.6.6 resolved Windows overlay/handle-check crashes, thread-suspension hangs, and stalled Vulkan compiles. Make sure Windows isn't in Test Mode, update your GPU driver, and run Steam's <i>Verify integrity of game files</i>. <a href='{root}support/#troubleshooting'>More fixes</a>."),
     ("data", "general", "Does ORDNIX collect my data?", "Crash and hang logs (<code>event=native_exception</code>, <code>event=hang_stall</code>) record only privacy-safe codes/offsets/stage metadata — no personal paths, IDs, or memory dumps. See the <a href='{root}legal/privacy/'>Privacy Policy</a> for full details."),
-    ("ai", "content", "Was AI used to make ORDNIX?", AI_TEXT + " The exact same disclosure is published on the Steam store page."),
+    ("ai", "content", "Was AI used to make ORDNIX?", AI_TEXT + " On this website, the hero banner and 3 dock thumbnails use AI-assisted promotional key art; all trailers, combat loops, and gallery screenshots are 100% real in-engine captures. The exact same game disclosure is published on the Steam store page."),
     ("footage", "content", "Is the footage real?", "Yes. Every trailer, loop, and screenshot on this site is real in-engine footage captured from ORDNIX."),
     ("age", "content", "Is it suitable for younger players?", "ORDNIX depicts graphic violence and is intended for adults. See the <a href='{root}legal/content-disclaimer/'>Content Disclaimer</a>."),
     ("streaming", "content", "Can I stream it or make videos?", "Yes, including on monetized channels, under section 8 of the EULA. Free review keys for streamers &amp; creators are available via the <a href='{root}press/#creators'>Press &amp; Creator page</a>."),
@@ -325,7 +325,7 @@ def overlays(root, trailer=True, lightbox=False, show_sticky=True):
   <video controls playsinline preload="none"></video><div class="player-meta"><span data-meta></span><span>Sound on</span></div></div></dialog>""")
     if lightbox:
         out.append("""<dialog class="lb" id="lightbox" aria-label="Screenshot viewer"><div class="lb-inner"><button class="close-btn" type="button" aria-label="Close">×</button>
-  <div class="lb-img"><img alt=""></div><div class="lb-bar"><span data-cap></span><span><span data-count></span> · <a data-dl href="#" download>Download</a></span></div>
+  <div class="lb-img"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt=""></div><div class="lb-bar"><span data-cap></span><span><span data-count></span> · <a data-dl href="#" download>Download</a></span></div>
   <button class="lb-btn lb-prev" type="button" aria-label="Previous">‹</button><button class="lb-btn lb-next" type="button" aria-label="Next">›</button></div></dialog>""")
     return "\n".join(out)
 
@@ -429,7 +429,7 @@ def domain_deck():
   </div>
   <div class="domain-stage">
     <div class="domain-video">
-      <video autoplay muted loop playsinline preload="metadata" poster="{root}assets/video/loops/loop_rts_fp_poster.jpg" aria-label="In-engine combat preview"></video>
+      <video muted loop playsinline preload="none" poster="{root}assets/video/loops/loop_rts_fp_poster.jpg" aria-label="In-engine combat preview"></video>
       <span class="hud-tag" data-domain-tag>RTS ↔ FIRST-PERSON</span>
       <div class="domain-telemetry">
         <span>KEY <b data-d-key>[I] TAKEOVER</b></span>
@@ -451,15 +451,15 @@ def hero_dock():
     return """<div class="hero-dock" data-hero-dock role="tablist" aria-label="Combat preview modes">
   <div class="hero-dock-grid">
     <button class="hero-tile" type="button" role="tab" data-hero-tile="rts" aria-selected="true">
-      <picture><source srcset="{root}assets/img/hero/dock_rts.webp" type="image/webp"><img src="{root}assets/img/hero/dock_rts.jpg" alt="RTS Takeover" width="1920" height="1080"></picture>
+      <picture><source srcset="{root}assets/img/hero/dock_rts.webp" type="image/webp"><img src="{root}assets/img/hero/dock_rts.jpg" alt="RTS Takeover" width="800" height="450"></picture>
       <span>RTS Takeover</span>
     </button>
     <button class="hero-tile" type="button" role="tab" data-hero-tile="urban" aria-selected="false">
-      <picture><source srcset="{root}assets/img/hero/dock_urban.webp" type="image/webp"><img src="{root}assets/img/hero/dock_urban.jpg" alt="Urban CQB" width="1920" height="1080"></picture>
+      <picture><source srcset="{root}assets/img/hero/dock_urban.webp" type="image/webp"><img src="{root}assets/img/hero/dock_urban.jpg" alt="Urban CQB" width="800" height="450"></picture>
       <span>Urban CQB</span>
     </button>
     <button class="hero-tile" type="button" role="tab" data-hero-tile="airnaval" aria-selected="false">
-      <picture><source srcset="{root}assets/img/hero/dock_airnaval.webp" type="image/webp"><img src="{root}assets/img/hero/dock_airnaval.jpg" alt="Air &amp; Naval" width="1920" height="1080"></picture>
+      <picture><source srcset="{root}assets/img/hero/dock_airnaval.webp" type="image/webp"><img src="{root}assets/img/hero/dock_airnaval.jpg" alt="Air &amp; Naval" width="800" height="450"></picture>
       <span>Air &amp; Naval</span>
     </button>
   </div>
@@ -479,6 +479,7 @@ def spec_strip():
     <div class="spec-cell"><span>Order of Battle</span><b>8 Nations · 21 Classes</b></div>
     <div class="spec-cell"><span>Platforms</span><b>Win &amp; Native Linux</b></div>
     <div class="spec-cell sale" data-sale-block><span>Winter Sale · 75% Off</span><b data-countdown>Ends Jan 4</b></div>
+    <div class="spec-cell" data-post-sale hidden><span>Early Access</span><b>$24.99 · Offline + MP</b></div>
   </div>
 </div>"""
 
@@ -505,7 +506,7 @@ def bento_grid():
          "Fixed-point integer simulation with zero dice rolls — identical lockstep hashes across Windows and native Linux cross-play."),
     ]
     return '<div class="bento">' + "".join(
-        f'<article class="bento-card {sp} reveal"><picture><source srcset="{{root}}assets/img/shots/{sid}.webp" type="image/webp"><img class="bento-bg" src="{{root}}assets/img/shots/{sid}.jpg" alt="{esc(t)}" width="3840" height="2160" loading="lazy"></picture>'
+        f'<article class="bento-card {sp} reveal"><img class="bento-bg" src="{{root}}assets/img/shots/{sid}_thumb.webp" alt="{esc(t)}" width="1280" height="720" loading="lazy">'
         f'<span class="bento-tag">{tag}</span><h3>{esc(t)}</h3><p>{esc(d)}</p></article>'
         for sp, sid, tag, t, d in cards
     ) + '</div>'
@@ -521,7 +522,7 @@ def scale_sim():
   </div>
   <div class="scale-stage">
     <div class="scale-img">
-      <img src="{root}assets/img/shots/shot16.webp" alt="ORDNIX battle scale preview" width="3840" height="2160" loading="lazy">
+      <img src="{root}assets/img/shots/shot16_thumb.webp" alt="ORDNIX battle scale preview" width="1280" height="720" loading="lazy">
       <span class="hud-tag" data-scale-badge>100v100 TOTAL WAR</span>
     </div>
     <div class="scale-info">
@@ -553,11 +554,11 @@ def armoury_deck():
       <span class="kicker" style="margin-bottom:2px">Build 6.6.11 · Live 3D Hangar Deck</span>
       <h3 data-armoury-title>Stabilized turrets, RWS &amp; missile pods</h3>
       <p data-armoury-desc>Equip remote weapon stations, coaxial upgrades, dual-mode ATGM pods, and main gun enhancements across 21 articulated hero vehicle classes.</p>
-      <div class="armoury-chips" data-armoury-chips><span>RWS Turrets</span><span>ATGM Pods</span><span>Stabilized Mounts</span><span>SK-CR / MP-CR</span></div>
+      <div class="armoury-chips" data-armoury-chips><span>RWS Turrets</span><span>ATGM Pods</span><span>SK-CR (Offline, Zero MTX)</span><span>MP-CR (Online Only)</span></div>
       <div class="cta-row" style="margin-top:12px"><a class="btn btn-sm" data-link="steam-news" href="{STEAM_NEWS}">Build 6.6.11 Notes</a><a class="btn btn-sm btn-primary" data-steam="armoury" href="{STEAM}">{I['play']}<span data-sale-cta>Play on Steam</span></a></div>
     </div>
     <div class="armoury-visual">
-      <img src="{{root}}assets/img/shots/shot08.webp" alt="3D Armoury preview" width="3840" height="2160" loading="lazy">
+      <img src="{{root}}assets/img/shots/shot08_thumb.webp" alt="3D Armoury preview" width="1280" height="720" loading="lazy">
       <span class="hud-tag" data-armoury-tag>FIREPOWER // RWS &amp; TURRETS</span>
     </div>
   </div>
@@ -679,15 +680,22 @@ def home():
                      "sameAs": [STEAM, DISCORD, REDDIT]})
     body = f"""<section class="hero" aria-label="ORDNIX">
   <div class="hero-media">
-    <picture class="hero-art"><source srcset="{{root}}assets/img/hero/hero_keyart_4k.webp" type="image/webp"><img src="{{root}}assets/img/hero/hero_keyart_4k.jpg" alt="ORDNIX coastal combined-arms battlefield with F-35, Abrams tanks, and carrier strike group" width="3528" height="1984" fetchpriority="high"></picture>
+    <picture class="hero-art">
+      <source media="(max-width: 640px)" srcset="{{root}}assets/img/hero/hero_keyart_mobile.webp" type="image/webp">
+      <source media="(max-width: 640px)" srcset="{{root}}assets/img/hero/hero_keyart_mobile.jpg" type="image/jpeg">
+      <source srcset="{{root}}assets/img/hero/hero_keyart_4k.webp" type="image/webp">
+      <img src="{{root}}assets/img/hero/hero_keyart_4k.jpg" alt="ORDNIX coastal combined-arms battlefield with F-35, Abrams tanks, and carrier strike group" width="3528" height="1984" fetchpriority="high">
+    </picture>
     <video class="hero-live-video" muted loop playsinline preload="none" aria-hidden="true"></video>
   </div>
+  <span class="hero-art-tag">Promotional key art</span>
   <button class="hero-live-pill" type="button" data-hero-reset hidden><i class="dot" aria-hidden="true"></i>Live in-engine · Back ×</button>
   <span class="hero-tick tl" aria-hidden="true"></span><span class="hero-tick tr" aria-hidden="true"></span>
   <span class="hero-tick bl" aria-hidden="true"></span><span class="hero-tick br" aria-hidden="true"></span>
   <div class="hero-body">
     <div class="hero-copy">
       <h1 class="hero-h1">Command the front.<br>Pull the trigger.</h1>
+      <p class="hero-sub">1v1 to 100v100 WW3 RTS + instant first-person takeover · Windows &amp; native Linux</p>
       <div class="hero-cta-row">
         <span class="btn-sale-wrap">
           <a class="btn btn-primary btn-lg" data-steam="hero" href="{STEAM}"><span data-sale-hero-cta>Deploy on Steam · $6.24</span></a>
@@ -695,6 +703,8 @@ def home():
         </span>
         <button class="btn btn-lg btn-trailer" type="button" data-trailer="1">{I['play']}<span>Watch Trailer</span></button>
       </div>
+      <p class="hero-trust" data-sale-block><s data-price-regular>$24.99</s> <b data-price-sale>$6.24</b> · Steam Winter Sale ends Jan 4 · Steam 2-hr refund eligible</p>
+      <p class="hero-trust" data-post-sale hidden>Offline Skirmish &amp; 6-Region Multiplayer Beta · Steam 2-hr refund eligible</p>
     </div>
     {hero_dock()}
   </div>
@@ -704,7 +714,7 @@ def home():
   {section_head("All-domain warfare", "Every arm of a modern war", "Nine pillars fused into one deterministic fixed-point Rust + Bevy simulation — every frame captured directly in-engine at 4K UHD.")}
   {bento_grid()}
 </div></section>
-<section class="section band band-photo" id="showcase" style="background-image:url('{{root}}assets/img/shots/shot01.webp')"><div class="wrap">
+<section class="section band band-photo" id="showcase" style="background-image:url('{{root}}assets/img/shots/shot01_thumb.webp')"><div class="wrap">
   {section_head("Live 1080p60 showcase", "Command ↔ Direct Control", "Switch combat domains below to watch real 8K-supersampled 1080p60 in-engine loops across land, urban canyons, storms, stealth air, nuclear release, and sea.")}
   {domain_deck()}
   <div class="stats reveal" style="margin-top:30px"><div class="stat"><b>8</b><span>Nations</span></div><div class="stat"><b>21</b><span>Hero vehicle classes</span></div><div class="stat"><b>100v100</b><span>Largest battles</span></div><div class="stat"><b>9</b><span>Dynamic World Theaters</span></div></div>
@@ -752,7 +762,11 @@ def home():
 </div></section>
 {cta_band()}"""
     return page("", "ORDNIX — Command World War 3 & Jump Into Any Unit", "Theater-scale WW3 RTS + instant first-person direct control of tanks, jets, Apaches, FPV drones, ships, subs & infantry. Live on Steam Early Access for Windows & native Linux.",
-                "home", body, 0, lightbox=True, extra_head=f'<link rel="preload" as="image" href="{{root}}assets/img/hero/hero_keyart_4k.webp" type="image/webp" fetchpriority="high">\n<script type="application/ld+json">{ld}</script>\n')
+                "home", body, 0, lightbox=True, extra_head=(
+                    '<link rel="preload" as="image" media="(max-width: 640px)" href="{root}assets/img/hero/hero_keyart_mobile.webp" type="image/webp" fetchpriority="high">\n'
+                    '<link rel="preload" as="image" media="(min-width: 641px)" href="{root}assets/img/hero/hero_keyart_4k.webp" type="image/webp" fetchpriority="high">\n'
+                    f'<script type="application/ld+json">{ld}</script>\n'
+                ))
 
 
 def game():
@@ -845,6 +859,7 @@ def support():
         ("t-join", "My friend can't join in Multiplayer Beta", "Both players need Steam running, their own copy of ORDNIX, and the same build (let Steam update both Windows &amp; Linux clients). Invite directly from the redesigned <span class='ui'>MULTIPLAYER HUB</span> / Steam overlay."),
         ("t-family", "Family Shared copy refused online", "Online play verifies each Steam account owns the game. Skirmish still works offline."),
         ("t-ranked", "Ranked 6v6 is locked", "Ranked 6v6 (along with Zombies and AI Model battles) stays locked while Multiplayer Beta stabilizes."),
+        ("t-linux", "Linux &amp; Vulkan checklist (GLIBC 2.39+)", "Native Linux builds require 64-bit GLIBC 2.39+ (e.g. Ubuntu 24.04+, Arch, Fedora 40+) and a Vulkan 1.2 driver (Mesa RADV/ANV or proprietary NVIDIA). If you encounter window/compositor quirks under Wayland, test launching with <code>WINIT_UNIX_BACKEND=x11 %command%</code> in Steam launch options. Offline Skirmish &amp; 6-region Multiplayer Beta both work natively on Linux today."),
         ("t-report", "Reporting a bug", "Share what happened on <a data-link='discord' href='" + DISCORD + "'>Discord</a> or the Steam Community discussions. Privacy-safe logs in <code>diagnostics/incident-*.log</code> contain only codes/offsets (no personal paths)."),
     ]
     trouble_html = "".join(f'<details id="{i}"><summary>{t}</summary><div class="ans"><p>{a}</p></div></details>' for i, t, a in trouble)
@@ -867,7 +882,7 @@ def support():
   </ol>
 </div></section>
 <section class="section" id="multiplayer"><div class="wrap">
-  {section_head("Multiplayer Beta", "Play across Windows & Linux", "Live across a 6-region global relay mesh (US, Europe, SE Asia, India, Australia) with ping-based routing and cross-OS determinism.")}
+  {section_head("Multiplayer Beta", "Play across Windows & Linux", "Live across a 6-region global relay mesh (North America, Europe, Asia-Pacific & Oceania) with ping-based routing and cross-OS determinism.")}
   <div class="grid g2">
     <div class="reveal"><h3 style="margin-bottom:14px">Getting into a match</h3><ol class="steps">
       <li><b>Same build &amp; own copy:</b> let Steam update both players (Windows and native Linux play together seamlessly).</li>
@@ -885,7 +900,7 @@ def support():
   {section_head("Ranked eligibility", "Is your PC ready for Ranked 6v6?", "Ranked is locked during Multiplayer Beta. Tick each item to preview PC readiness — nothing leaves your browser.")}
   <div class="checker"><div class="reveal">{check_html}</div>
     <aside class="panel verdict reveal" aria-live="polite"><span class="kicker" style="margin:0">Status</span><div class="state no">Ranked: checking</div><div class="meter"><i></i></div><p class="detail" style="color:var(--dim);font-family:var(--body)"></p>
-      <p class="mono" style="color:var(--faint);font-size:.72rem;letter-spacing:.08em;margin-top:14px">Casual Multiplayer Beta needs none of these checks. SteamOS/Linux may not report Windows security states.</p></aside></div>
+      <p class="mono" style="color:var(--faint);font-size:.72rem;letter-spacing:.08em;margin-top:14px">Skirmish and 6-region Multiplayer Beta need none of these checks on Windows or native Linux. Linux/SteamOS Ranked attestation is still being evaluated.</p></aside></div>
 </div></section>
 <section class="section" id="troubleshooting"><div class="wrap">{section_head("Troubleshooting", "Common problems and fixes")}<div class="faq reveal">{trouble_html}</div></div></section>
 <section class="section tight" id="requirements"><div class="wrap">{section_head("Hardware", "System requirements (Windows & Linux)")}<div class="panel reveal" style="padding:10px 16px">{req_table()}</div></div></section>
@@ -910,45 +925,55 @@ def support():
 
 
 def press():
-    body = f"""{page_hero("Press", "Press & Creators", "Press kit", "Everything you need to cover or stream ORDNIX: facts, Dec 2026 trailers, 16 screenshots, logos, and free review keys.", "assets/img/shots/shot11.webp")}
+    def mb(rel):
+        p = SITE / rel
+        return f"{p.stat().st_size / (1024 * 1024):.1f} MB" if p.exists() else ""
+    ai_short = AI_TEXT.split(" No live generative AI")[0]
+    zip_sz = mb("press/ordnix_presskit.zip")
+    t1_sz = mb("assets/video/ordnix_trailer1_1080p.mp4")
+    t2_sz = mb("assets/video/ordnix_trailer2_1080p.mp4")
+    logo_sz = f"{(SITE / 'assets/img/brand/ordnix_lockup_1400.png').stat().st_size // 1024} KB"
+    body = f"""{page_hero("Press", "Press & Creators", "Press kit", "Everything you need to cover or stream ORDNIX: facts, Dec 2026 trailers, 16 screenshots, logos, and free review keys.", "assets/img/shots/shot11_thumb.webp")}
 <section class="section"><div class="wrap"><div class="split" style="align-items:start">
   <div class="reveal"><span class="kicker">Fact sheet</span><h2>ORDNIX at a glance</h2>
     <div class="panel" id="factsheet" style="padding:6px 16px"><div style="overflow-x:auto"><table class="spec"><tbody>
       <tr><th scope="row">Title</th><td>ORDNIX</td></tr><tr><th scope="row">Developer</th><td>Selman Demiray (independent)</td></tr><tr><th scope="row">Publisher</th><td>Selman Demiray</td></tr>
-      <tr><th scope="row">Release</th><td>Live now — Steam Early Access (Build 6.6.11)</td></tr><tr><th scope="row">Platforms</th><td>Windows PC &amp; Native Linux (Steam)</td></tr><tr><th scope="row">Price</th><td>$24.99 USD / CDN$ 29.99 (75% off Winter Sale through Jan 4)</td></tr>
+      <tr><th scope="row">Steam App ID</th><td>5121840</td></tr>
+      <tr><th scope="row">Release</th><td>Live now — Steam Early Access (Build 6.6.11)</td></tr><tr><th scope="row">Platforms</th><td>Windows PC &amp; Native Linux (Steam)</td></tr><tr><th scope="row">Disk size</th><td>1 GB available space</td></tr><tr><th scope="row">Price</th><td>$24.99 USD / CDN$ 29.99<span data-sale-note> (75% off Winter Sale through Jan 4)</span></td></tr>
       <tr><th scope="row">Genre</th><td>Real-time strategy / wargame / first-person direct control</td></tr>
-      <tr><th scope="row">Players</th><td>Solo vs AI (1v1 to 100v100); 6-region online Multiplayer Beta</td></tr>
+      <tr><th scope="row">Players</th><td>Offline Solo vs AI (1v1 to 100v100); 6-region online Multiplayer Beta</td></tr>
       <tr><th scope="row">Website</th><td>https://ordnix.ca</td></tr><tr><th scope="row">Steam</th><td>{STEAM}</td></tr></tbody></table></div></div>
-    <div class="cta-row" style="margin-top:14px"><button class="btn btn-sm" type="button" data-copy="#factsheet">Copy fact sheet</button><a class="btn btn-sm btn-primary" href="{{root}}press/ordnix_presskit.zip" download>{I['dl']}<span>Press kit (ZIP)</span></a></div></div>
+    <div class="cta-row" style="margin-top:14px"><button class="btn btn-sm" type="button" data-copy="#factsheet">Copy fact sheet</button><a class="btn btn-sm btn-primary" href="{{root}}press/ordnix_presskit.zip" download>{I['dl']}<span>Press kit ZIP ({zip_sz})</span></a></div></div>
   <div class="reveal"><span class="kicker">Description</span><h2>In one paragraph</h2>
     <div class="panel" id="shortdesc"><p style="color:var(--text)">Command World War 3 at theater scale from 1v1 duels to 100v100 wars — then jump seamlessly into first-person direct control of any tank, jet, Apache, FPV drone, warship, submarine, or soldier. Built on a deterministic Rust + Bevy simulation for Windows and native Linux, with 9 Dynamic World Theaters, multi-storey Downtown cities, a live 3D Armoury (6,400+ upgrades, 768 skins), real ballistics, trenches, and tactical nukes.</p></div>
     <div class="cta-row" style="margin-top:14px"><button class="btn btn-sm" type="button" data-copy="#shortdesc">Copy description</button></div>
-    <ul class="bullets" style="margin-top:22px"><li><b>8 nations, 21 hero vehicle classes</b> — real rosters with real gaps.</li><li><b>9 Dynamic World Theaters</b> + multi-storey Downtown cities.</li><li><b>Live 3D Armoury:</b> 6,400+ upgrades and 768 skins.</li><li><b>6-region Multiplayer Beta</b> with Windows &amp; native Linux cross-play.</li><li><b>Monetized streaming welcome</b> under section 8 of the EULA.</li></ul></div>
+    <ul class="bullets" style="margin-top:22px"><li><b>8 nations, 21 hero vehicle classes</b> — real rosters with real gaps.</li><li><b>9 Dynamic World Theaters</b> + multi-storey Downtown cities.</li><li><b>Live 3D Armoury:</b> 6,400+ upgrades and 768 skins.</li><li><b>6-region Multiplayer Beta</b> with Windows &amp; native Linux cross-play.</li><li><b>Monetized streaming welcome</b> under section 8 of the EULA (public-domain FluidSynth music).</li></ul></div>
 </div></div></section>
 <section class="section tight" id="creators"><div class="wrap">
   <div class="panel creator-box reveal">
     <span class="kicker">Streamers &amp; YouTubers</span>
     <h2>Request 2 free Steam keys</h2>
-    <p class="lead">Covering RTS, wargames, sims, Linux gaming, or Rust/Bevy? Reach out via Discord or Steam Discussions for 2 free Steam keys (so you can test solo Skirmish or Win/Linux Multiplayer Beta) — zero obligations, zero scripts, honest coverage welcome.</p>
+    <p class="lead">Covering RTS, wargames, sims, Linux gaming, or Rust/Bevy? Email, DM on Discord, or post on Steam Discussions with your channel link for 2 free Steam keys (solo Skirmish + Win/Linux Multiplayer Beta) — zero obligations, zero scripts, honest coverage welcome.</p>
     <div class="cta-row" style="margin-top:18px">
-      <a class="btn btn-primary" data-link="discord" href="{DISCORD}" hidden>{I['discord']}<span>Request via Discord</span></a>
+      <a class="btn btn-primary" data-press-email href="#" hidden>{I['chat']}<span>Request via Email</span></a>
+      <a class="btn" data-link="discord" href="{DISCORD}" hidden>{I['discord']}<span>Request via Discord</span></a>
       <a class="btn" data-link="steam-community" href="{COMMUNITY}">{I['chat']}<span>Steam Discussions</span></a>
-      <a class="btn" href="{{root}}press/ordnix_presskit.zip" download>{I['dl']}<span>Download Press Kit</span></a>
+      <a class="btn" href="{{root}}press/ordnix_presskit.zip" download>{I['dl']}<span>Download Press Kit ({zip_sz})</span></a>
     </div>
   </div>
 </div></section>
 <section class="section tight"><div class="wrap">{section_head("Downloads", "Assets")}
   <div class="grid g3">
-    <a class="panel hover reveal" href="{{root}}press/ordnix_presskit.zip" download><div class="icon">{I['dl']}</div><h3>Press kit</h3><p>16 screenshots (1080p JPG), Dec 14 Steam capsules, transparent logo, and updated Build 6.6.11 fact sheet.</p></a>
-    <a class="panel hover reveal" href="{{root}}assets/video/ordnix_trailer1_1080p.mp4" download><div class="icon">{I['play']}</div><h3>Trailer 01 · Theater &amp; FP</h3><p>1920x1080 at 60 fps, MP4, 0:46.</p></a>
-    <a class="panel hover reveal" href="{{root}}assets/video/ordnix_trailer2_1080p.mp4" download><div class="icon">{I['play']}</div><h3>Trailer 02 · Fleet &amp; Downtown</h3><p>1920x1080 at 60 fps, MP4, 0:39.</p></a>
-    <a class="panel hover reveal" href="{{root}}assets/img/brand/ordnix_lockup_1400.png" download><div class="icon">{I['dl']}</div><h3>Logo</h3><p>PNG on transparency, 1400 px wide.</p></a>
-    <a class="panel hover reveal" href="{{root}}media/#screenshots"><div class="icon">{I['ext']}</div><h3>Screenshot gallery</h3><p>Browse all 16 frames before downloading.</p></a>
+    <a class="panel hover reveal" href="{{root}}press/ordnix_presskit.zip" download><div class="icon">{I['dl']}</div><h3>Press kit ({zip_sz})</h3><p>16 screenshots (1080p JPG), Dec 14 Steam capsules, transparent logo, and updated Build 6.6.11 fact sheet.</p></a>
+    <a class="panel hover reveal" href="{{root}}assets/video/ordnix_trailer1_1080p.mp4" download><div class="icon">{I['play']}</div><h3>Trailer 01 ({t1_sz})</h3><p>Theater &amp; FP — 1920x1080 at 60 fps, MP4, 0:46.</p></a>
+    <a class="panel hover reveal" href="{{root}}assets/video/ordnix_trailer2_1080p.mp4" download><div class="icon">{I['play']}</div><h3>Trailer 02 ({t2_sz})</h3><p>Fleet &amp; Downtown — 1920x1080 at 60 fps, MP4, 0:39.</p></a>
+    <a class="panel hover reveal" href="{{root}}assets/img/brand/ordnix_lockup_1400.png" download><div class="icon">{I['dl']}</div><h3>Logo ({logo_sz})</h3><p>PNG on transparency, 1400 px wide.</p></a>
+    <a class="panel hover reveal" href="{{root}}media/#screenshots"><div class="icon">{I['ext']}</div><h3>4K Screenshot gallery</h3><p>Browse and download all 16 4K frames from the gallery.</p></a>
     <a class="panel hover reveal" href="{STEAM}" data-steam="press"><div class="icon">{I['play']}</div><h3>Steam page</h3><p>Store page, reviews, patch notes &amp; system requirements.</p></a>
   </div></div></section>
 <section class="section tight"><div class="wrap"><div class="grid g2">
-  <div class="panel reveal"><h3>Streaming and videos</h3><p>Welcome, including on monetized channels, as long as content isn't presented as endorsed by the developer, doesn't sell the game's assets on their own, and doesn't promote cheating or harassment (EULA section 8).</p></div>
-  <div class="panel reveal"><h3>Transparent AI disclosure</h3><p>{esc(AI_TEXT[:320])}… <a href="{{root}}legal/third-party/">Full disclosure</a>.</p></div>
+  <div class="panel reveal"><h3>Streaming, VODs &amp; music safety</h3><p>Welcome, including on monetized channels, under section 8 of the EULA. All music uses conventional FluidSynth renders of human-composed public-domain scores and signal-processed SFX — safe from commercial Content-ID/DMCA claims.</p></div>
+  <div class="panel reveal"><h3>Transparent AI disclosure</h3><p>{esc(ai_short)} <a href="{{root}}legal/third-party/">Full disclosure</a>.</p></div>
 </div></div></section>"""
     return page("press", "Press & Creator Kit: ORDNIX", "ORDNIX press kit (Build 6.6.11): fact sheet, trailers, 16 screenshots, logos, capsules, and free creator keys.", "press", body, 1)
 
@@ -957,15 +982,22 @@ def play():
     strip = "".join(shot_btn(s, num=False) for s in ("shot01", "shot06", "shot08", "shot09", "shot10", "shot16"))
     body = f"""<section class="hero" aria-label="ORDNIX">
   <div class="hero-media">
-    <picture class="hero-art"><source srcset="{{root}}assets/img/hero/hero_keyart_4k.webp" type="image/webp"><img src="{{root}}assets/img/hero/hero_keyart_4k.jpg" alt="ORDNIX coastal combined-arms battlefield with F-35, Abrams tanks, and carrier strike group" width="3528" height="1984" fetchpriority="high"></picture>
+    <picture class="hero-art">
+      <source media="(max-width: 640px)" srcset="{{root}}assets/img/hero/hero_keyart_mobile.webp" type="image/webp">
+      <source media="(max-width: 640px)" srcset="{{root}}assets/img/hero/hero_keyart_mobile.jpg" type="image/jpeg">
+      <source srcset="{{root}}assets/img/hero/hero_keyart_4k.webp" type="image/webp">
+      <img src="{{root}}assets/img/hero/hero_keyart_4k.jpg" alt="ORDNIX coastal combined-arms battlefield with F-35, Abrams tanks, and carrier strike group" width="3528" height="1984" fetchpriority="high">
+    </picture>
     <video class="hero-live-video" muted loop playsinline preload="none" aria-hidden="true"></video>
   </div>
+  <span class="hero-art-tag">Promotional key art</span>
   <button class="hero-live-pill" type="button" data-hero-reset hidden><i class="dot" aria-hidden="true"></i>Live in-engine · Back ×</button>
   <span class="hero-tick tl" aria-hidden="true"></span><span class="hero-tick tr" aria-hidden="true"></span>
   <span class="hero-tick bl" aria-hidden="true"></span><span class="hero-tick br" aria-hidden="true"></span>
   <div class="hero-body">
     <div class="hero-copy">
       <h1 class="hero-h1">Command the front.<br>Pull the trigger.</h1>
+      <p class="hero-sub">1v1 to 100v100 WW3 RTS + instant first-person takeover · Windows &amp; native Linux</p>
       <div class="hero-cta-row">
         <span class="btn-sale-wrap">
           <a class="btn btn-primary btn-lg" data-steam="landing-hero" href="{STEAM}"><span data-sale-hero-cta>Deploy on Steam · $6.24</span></a>
@@ -973,6 +1005,8 @@ def play():
         </span>
         <button class="btn btn-lg btn-trailer" type="button" data-trailer="1">{I['play']}<span>Watch Trailer</span></button>
       </div>
+      <p class="hero-trust" data-sale-block><s data-price-regular>$24.99</s> <b data-price-sale>$6.24</b> · Steam Winter Sale ends Jan 4 · Steam 2-hr refund eligible</p>
+      <p class="hero-trust" data-post-sale hidden>Offline Skirmish &amp; 6-Region Multiplayer Beta · Steam 2-hr refund eligible</p>
     </div>
     {hero_dock()}
   </div>
@@ -981,8 +1015,9 @@ def play():
   <div class="proof">
     <article class="panel reveal"><div class="icon">{I['target']}</div><h3>Instant direct control</h3><p>Switch from theater command straight into any tank turret, rifle sight, Apache, jet, FPV drone, or submarine.</p></article>
     <article class="panel reveal"><div class="icon">{I['wrench']}</div><h3>3D Armoury &amp; 9 theaters</h3><p>6,400+ hardware upgrades, 768 skins, 21 hero vehicle classes, multi-storey Downtown cities, and 9 Dynamic World Theaters.</p></article>
-    <article class="panel reveal"><div class="icon">{I['shield']}</div><h3>Deterministic Win &amp; Linux</h3><p>Rust + Bevy fixed-point simulation with live 6-region Multiplayer Beta, cross-play, and zero dice rolls.</p></article>
+    <article class="panel reveal"><div class="icon">{I['shield']}</div><h3>Offline + Win/Linux Beta</h3><p>Play offline Skirmish vs AI (zero DRM) or 6-region Multiplayer Beta cross-play on Windows &amp; native Linux.</p></article>
   </div>
+  <p class="note reveal" style="margin-top:14px"><b>Early Access (Build 6.6.11):</b> Skirmish (1v1–100v100), Duel Practice, Battle Archive replays, and 6-region Multiplayer Beta are <b>LIVE</b>. Ranked 6v6, Zombies, and AI Model battles remain locked while Beta stabilizes. <a href="{{root}}">Full breakdown</a>.</p>
   <div class="grid g2" style="margin-top:14px">{trailer_card(1, "Trailer 01 · Theater & FP · 0:46", T1_CAP)}{trailer_card(2, "Trailer 02 · Fleet & Downtown · 0:39", T2_CAP)}</div>
   <div class="gallery small" style="margin-top:14px">{strip}</div>
 </div></section>
@@ -992,7 +1027,10 @@ def play():
 </div></section>
 {cta_band(tag="landing-cta")}"""
     return page("play", "ORDNIX — Command WW3 & Jump Into Any Unit", "Live now on Steam Early Access (Build 6.6.11, Windows & native Linux): 100v100 RTS + instant first-person direct control.",
-                "play", body, 1, noindex=True, lightbox=True, body_class="landing")
+                "play", body, 1, noindex=True, lightbox=True, body_class="landing", extra_head=(
+                    '<link rel="preload" as="image" media="(max-width: 640px)" href="{root}assets/img/hero/hero_keyart_mobile.webp" type="image/webp" fetchpriority="high">\n'
+                    '<link rel="preload" as="image" media="(min-width: 641px)" href="{root}assets/img/hero/hero_keyart_4k.webp" type="image/webp" fetchpriority="high">\n'
+                ))
 
 
 def legal():
@@ -1010,9 +1048,9 @@ def legal():
         if d["slug"] == "eula":
             extra = f'<p class="note" style="margin:0 0 24px">Also published on Steam: <a href="{STEAM_EULA}" target="_blank" rel="noopener">the ORDNIX EULA on Steam</a>.</p>'
         elif d["slug"] == "third-party":
-            extra = (f'<div class="note" style="margin:0 0 28px"><b>Current Steam Store AI Disclosure (Updated December 24, 2026):</b><br>'
-                     f'{esc(AI_TEXT)}</div>'
-                     f'<p style="color:var(--faint);font-size:.9rem;margin-bottom:20px"><i>The archived Version 4 (2026-09-13) document shown in-game is preserved verbatim below:</i></p>')
+            extra = (f'<div class="note" style="margin:0 0 28px"><b>Current Steam Store AI Disclosure (Updated December 24, 2026 — Controls):</b><br>'
+                     f'{esc(AI_TEXT)}<br><br><b>Website promotional art:</b> The ordnix.ca hero banner and 3 dock thumbnails use AI-assisted promotional key art. All trailers, combat loops, and gallery screenshots are 100% real in-engine captures.</div>'
+                     f'<p style="color:var(--faint);font-size:.9rem;margin-bottom:20px"><b>ARCHIVED / SUPERSEDED — Version 4 (2026-09-13):</b> The older pre-AI-asset document below is kept verbatim only for historical reference while the in-game copy syncs to the December 24, 2026 disclosure above.</p>')
         toc_nav = f'<nav class="toc" aria-label="Contents"><h4>Contents</h4><ol>{toc}</ol></nav>' if d["toc"] else "<div></div>"
         body = f"""<div class="progress" aria-hidden="true"></div>
 <section class="section tight doc-section"><div class="wrap">
@@ -1032,8 +1070,8 @@ def legal():
   <article class="doc">
     <h2 id="scope">Scope</h2><p>This notice covers the ordnix.ca website only. The game's own <a href="{root}legal/privacy/">Privacy Policy</a> covers the game and its online features.</p>
     <h2 id="hosting">Hosting</h2><p>This site is a static website hosted on GitHub Pages. GitHub may log technical data such as visitors' IP addresses to operate and secure its service, as described in GitHub's privacy statement. This site has no accounts, no forms and no server of its own. Its fonts, images and videos are served from this site, not from third parties.</p>
-    <h2 id="storage">What this site stores</h2><p>No cookies are set by default. A few preferences are kept in your own browser's storage and never leave it: your measurement choice (if you were asked), whether the short intro animation already played in this session, the ranked-eligibility checklist you ticked, and any campaign tags (utm_*) from the link that brought you here, so that a later Steam link carries the same tags. Clearing your browser's site data removes them.</p>
-    <h2 id="pixel">The Reddit Pixel</h2><p>If the Reddit Pixel is ever enabled on this site, you are asked first, and it loads only if you choose <b>Allow</b>. It tells Reddit that a visit happened, and that a Steam button was clicked, so Reddit can measure which ads bring visitors; Reddit may use cookies to do this and processes that data under its own privacy policy. Choosing <b>No thanks</b> loads nothing. You can change your choice at any time with <b>Privacy choices</b> in the footer.</p>
+    <h2 id="storage">What this site stores</h2><p>No tracking cookies are set. A few preferences stay in your own browser storage: your measurement choice (if you were asked), the <code>?ordnix_ignore=1</code> self-exclusion flag, the ranked-eligibility checklist you ticked, and campaign tags (<code>utm_*</code>) from the link that brought you here so later Steam links preserve them.</p>
+    <h2 id="pixel">First-party telemetry &amp; Reddit Pixel</h2><p>To measure traffic, referrers, and which buttons or trailers players actually use, this site sends lightweight cookieless first-party events to <b>t.ordnix.ca</b> (self-hosted on our own server, zero third-party ad networks). Your IP address is used only in memory for coarse country/city lookup, self-exclusion, and a daily rotating salted hash — <b>raw IP addresses are never stored</b>. You can opt out permanently in your browser by visiting <code>https://ordnix.ca/?ordnix_ignore=1</code>. If the optional Reddit Pixel is ever enabled, you are asked first and it loads only if you choose <b>Allow</b>.</p>
     <h2 id="links">Links to other sites</h2><p>Steam, Discord, Reddit and GitHub pages you open from here are run by their own operators under their own privacy policies. Steam buttons carry campaign tags (utm_*) so the store can count visits from this site; they carry no personal data.</p>
     <h2 id="contact">Contact</h2><p>Questions about this site can be asked on <a data-link="discord" href="https://discord.gg/duUnnQDG7">Discord</a> or in the ORDNIX <a data-link="steam-community" href="https://steamcommunity.com/app/5121840/discussions/">Steam Community discussions</a>.</p>
   </article></div>

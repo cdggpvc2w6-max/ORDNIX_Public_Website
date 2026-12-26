@@ -17,6 +17,33 @@
   };
   const page = document.body.dataset.page || "";
 
+  /* ------------------------------------------------------------ first-party telemetry (cookieless, zero 3rd parties) */
+  const qParams = new URLSearchParams(location.search);
+  if (qParams.get("ordnix_ignore") === "1") ls.set("ordnix_ignore", "1");
+  else if (qParams.get("ordnix_ignore") === "0") ls.del("ordnix_ignore");
+  const isSelfOrBot = () =>
+    ls.get("ordnix_ignore") === "1" ||
+    Boolean(navigator.webdriver) ||
+    location.protocol === "file:" ||
+    /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/.test(location.hostname);
+  const telUrl = C.telemetryUrl || "";
+  const sid = (() => {
+    let s = ss.get("ordnix_sid");
+    if (!s) { s = Math.random().toString(36).slice(2) + Date.now().toString(36); ss.set("ordnix_sid", s); }
+    return s;
+  })();
+  const emit = (e, l = "", v = 0) => {
+    if (!telUrl || isSelfOrBot()) return;
+    const payload = JSON.stringify({
+      e, l: String(l || "").slice(0, 160), v: Number(v) || 0,
+      sid, p: location.pathname || "/", r: document.referrer || "",
+      u: incomingUtm() || {}, vp: `${window.innerWidth}x${window.innerHeight}`,
+      lg: navigator.language || "", tz: safe(() => Intl.DateTimeFormat().resolvedOptions().timeZone, "") || "",
+    });
+    const sent = safe(() => navigator.sendBeacon && navigator.sendBeacon(telUrl, new Blob([payload], { type: "text/plain" })), false);
+    if (!sent) safe(() => fetch(telUrl, { method: "POST", body: payload, headers: { "Content-Type": "text/plain" }, keepalive: true, mode: "cors" }).catch(() => {}));
+  };
+
   /* ------------------------------------------------------------ attribution: UTM capture + Steam links */
   const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
   (() => {
@@ -39,7 +66,31 @@
     a.href = steamHref(a.dataset.steam);
     a.target = "_blank";
     a.rel = "noopener";
-    a.addEventListener("click", () => track("AddToWishlist"));
+    a.addEventListener("click", () => { track("AddToWishlist"); emit("steam_click", a.dataset.steam || "site"); });
+  });
+  emit("pageview", document.title);
+  const pageStart = Date.now();
+  let maxScrollPct = 0;
+  const scrollSent = {};
+  const checkScrollTelemetry = () => {
+    const h = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const pct = Math.min(100, Math.round((window.scrollY / h) * 100));
+    if (pct > maxScrollPct) maxScrollPct = pct;
+    [25, 50, 75, 100].forEach((m) => { if (pct >= m && !scrollSent[m]) { scrollSent[m] = 1; emit("scroll_depth", `${m}%`, m); } });
+  };
+  window.addEventListener("scroll", checkScrollTelemetry, { passive: true });
+  let exited = false;
+  const sendExit = () => { if (!exited) { exited = true; emit("page_exit", `${maxScrollPct}%`, Date.now() - pageStart); } };
+  window.addEventListener("pagehide", sendExit);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") sendExit(); });
+  $$("a[href*='ordnix_presskit.zip']").forEach((a) => a.addEventListener("click", () => emit("presskit_download", "zip")));
+  $$("a[data-link]").forEach((a) => a.addEventListener("click", () => emit("social_click", a.dataset.link)));
+  $$("[data-press-email]").forEach((el) => {
+    if (C.pressEmail) {
+      el.hidden = false;
+      el.href = "mailto:" + C.pressEmail + "?subject=" + encodeURIComponent("ORDNIX Review Key Request");
+      el.addEventListener("click", () => emit("social_click", "press_email"));
+    }
   });
   // Community links ship hidden unless configured in config.js (never a guessed account)
   const linkMap = {
@@ -56,36 +107,49 @@
   });
   $$('a[data-link="steam-community"]').forEach((a) => { if (C.steamCommunityUrl) a.href = C.steamCommunityUrl; a.target = "_blank"; a.rel = "noopener"; });
 
-  // Toggleable seasonal sale labels, floating crimson micro-badge, live countdown & price anchors
+  // Toggleable & auto-expiring seasonal sale labels, floating crimson micro-badge, live countdown & price anchors
   const sb = C.saleBanner || {};
-  if (sb.active) {
-    if (sb.cta) $$("[data-sale-cta]").forEach((el) => { el.textContent = sb.cta; });
-    if (sb.heroCta) $$("[data-sale-hero-cta]").forEach((el) => { el.textContent = sb.heroCta; });
-    if (sb.badgeShort) $$("[data-sale-badge-float]").forEach((el) => { el.textContent = sb.badgeShort; el.hidden = false; });
-    if (sb.regularPrice) $$("[data-price-regular]").forEach((el) => { el.textContent = sb.regularPrice; });
-    if (sb.salePrice) $$("[data-price-sale]").forEach((el) => { el.textContent = sb.salePrice; });
+  const endMs = sb.endIso ? Date.parse(sb.endIso) : 0;
+  const isSaleLive = () => Boolean(sb.active) && (!endMs || Date.now() < endMs);
+  const applySaleState = () => {
+    if (isSaleLive()) {
+      if (sb.cta) $$("[data-sale-cta]").forEach((el) => { el.textContent = sb.cta; });
+      if (sb.heroCta) $$("[data-sale-hero-cta]").forEach((el) => { el.textContent = sb.heroCta; });
+      if (sb.badgeShort) $$("[data-sale-badge-float]").forEach((el) => { el.textContent = sb.badgeShort; el.hidden = false; });
+      if (sb.regularPrice) $$("[data-price-regular]").forEach((el) => { el.textContent = sb.regularPrice; });
+      if (sb.salePrice) $$("[data-price-sale]").forEach((el) => { el.textContent = sb.salePrice; });
+      $$("[data-sale-block], [data-sale-note]").forEach((el) => { el.hidden = false; });
+      $$("[data-post-sale]").forEach((el) => { el.hidden = true; });
+      return true;
+    }
+    $$("[data-sale-badge-float], [data-sale-block], [data-sale-note], [data-countdown]").forEach((el) => { el.hidden = true; });
+    $$("[data-post-sale]").forEach((el) => { el.hidden = false; });
+    $$("[data-sale-hero-cta]").forEach((el) => { el.textContent = "Deploy on Steam"; });
+    $$("[data-sale-cta]").forEach((el) => { el.textContent = "Play on Steam"; });
+    return false;
+  };
+  if (applySaleState()) {
     const timers = $$("[data-countdown]");
-    if (timers.length && sb.endIso) {
-      const endMs = Date.parse(sb.endIso);
+    if (timers.length && endMs) {
+      let timerId = 0;
       const tickSale = () => {
         const diff = endMs - Date.now();
-        let label = "ENDS SOON";
-        if (diff > 0) {
-          const d = Math.floor(diff / 86400000);
-          const h = Math.floor((diff % 86400000) / 3600000);
-          const m = Math.floor((diff % 3600000) / 60000);
-          const s = Math.floor((diff % 60000) / 1000);
-          label = d > 0 ? `${d}d ${String(h).padStart(2, "0")}h ${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`
-            : `${String(h).padStart(2, "0")}h ${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`;
+        if (diff <= 0) {
+          applySaleState();
+          if (timerId) clearInterval(timerId);
+          return;
         }
+        const d = Math.floor(diff / 86400000);
+        const h = Math.floor((diff % 86400000) / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        const s = Math.floor((diff % 60000) / 1000);
+        const label = d > 0 ? `${d}d ${String(h).padStart(2, "0")}h ${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`
+          : `${String(h).padStart(2, "0")}h ${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`;
         timers.forEach((el) => { el.textContent = label; el.hidden = false; });
       };
       tickSale();
-      setInterval(tickSale, 1000);
+      timerId = setInterval(tickSale, 1000);
     }
-  } else {
-    $$("[data-sale-badge-float], [data-sale-block], [data-countdown]").forEach((el) => { el.hidden = true; });
-    $$("[data-sale-hero-cta], [data-sale-cta]").forEach((el) => { el.textContent = "Play on Steam"; });
   }
   $$("[data-support-email]").forEach((el) => {
     if (C.supportEmail) {
@@ -288,11 +352,28 @@
   const setPlayer = (wrap, id, autoplay) => {
     const t = TRAILERS[id]; if (!t || !wrap) return;
     const v = $("video", wrap);
+    v.dataset.tid = "trailer" + id;
+    v.dataset.tprog = "";
     v.poster = videoRoot + "assets/video/" + t.poster;
     v.src = videoRoot + "assets/video/" + t.src;
     const meta = $("[data-meta]", wrap); if (meta) meta.textContent = t.title + "  //  " + t.len + "  //  1080p60  //  IN-ENGINE";
     $$("[data-tab]", wrap).forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === id)));
-    if (autoplay) v.play().catch(() => {});
+    if (autoplay) { emit("trailer_play", "trailer" + id); v.play().catch(() => {}); }
+    if (!v.dataset.boundProg) {
+      v.dataset.boundProg = "1";
+      v.addEventListener("timeupdate", () => {
+        if (!v.duration) return;
+        const pct = Math.round((v.currentTime / v.duration) * 100);
+        const sent = new Set((v.dataset.tprog || "").split(",").filter(Boolean));
+        [25, 50, 100].forEach((m) => {
+          if (pct >= m && !sent.has(String(m))) {
+            sent.add(String(m));
+            v.dataset.tprog = [...sent].join(",");
+            emit("trailer_progress", v.dataset.tid || "trailer", m);
+          }
+        });
+      });
+    }
   };
   $$("[data-player]").forEach((wrap) => {
     setPlayer(wrap, wrap.dataset.player || "1", false);
@@ -331,6 +412,7 @@
     allShots.forEach((s) => s.addEventListener("click", () => {
       activeShots = allShots.filter((x) => !x.hidden);
       const pos = Math.max(0, activeShots.indexOf(s));
+      emit("lightbox_open", (s.dataset.cat || "shot") + ":" + (s.dataset.cap || "").slice(0, 40));
       show(pos); lb.showModal();
     }));
     $(".lb-prev", lb).addEventListener("click", () => show(idx - 1));
@@ -408,14 +490,18 @@
     const v = $("video", deck), tag = $("[data-domain-tag]", deck), kicker = $("[data-domain-kicker]", deck);
     const title = $("[data-domain-title]", deck), desc = $("[data-domain-desc]", deck), pills = $("[data-domain-pills]", deck);
     const tk = $("[data-d-key]", deck), to = $("[data-d-optics]", deck), ts = $("[data-d-scale]", deck);
+    let domainLoaded = false;
     const selectDomain = (key, autoplay) => {
       const d = DOMAINS[key]; if (!d) return;
       $$("[data-domain]", deck).forEach((b) => b.setAttribute("aria-selected", String(b.dataset.domain === key)));
       if (v) {
         v.poster = videoRoot + "assets/video/loops/" + d.poster;
-        v.src = videoRoot + "assets/video/loops/" + d.src;
-        if (!reduced && autoplay) v.play().catch(() => {});
-        else if (reduced) { v.removeAttribute("autoplay"); v.pause(); }
+        if (autoplay || domainLoaded) {
+          domainLoaded = true;
+          v.src = videoRoot + "assets/video/loops/" + d.src;
+          if (!reduced && autoplay) v.play().catch(() => {});
+          else if (reduced) { v.removeAttribute("autoplay"); v.pause(); }
+        }
       }
       if (tag) tag.textContent = d.tag;
       if (kicker) kicker.textContent = d.kicker;
@@ -426,8 +512,14 @@
       if (to) to.textContent = d.optics;
       if (ts) ts.textContent = d.scale;
     };
-    $$("[data-domain]", deck).forEach((b) => b.addEventListener("click", () => selectDomain(b.dataset.domain, true)));
-    selectDomain("rts", !reduced);
+    $$("[data-domain]", deck).forEach((b) => b.addEventListener("click", () => { emit("domain_click", b.dataset.domain); selectDomain(b.dataset.domain, true); }));
+    selectDomain("rts", false);
+    if (v && "IntersectionObserver" in window && !reduced) {
+      const dio = new IntersectionObserver((ents) => {
+        if (ents[0].isIntersecting) { dio.disconnect(); if (!domainLoaded) selectDomain("rts", true); }
+      }, { rootMargin: "200px 0px" });
+      dio.observe(deck);
+    }
   }
 
   /* ------------------------------------------------------------ interactive battle scale explorer */
@@ -435,22 +527,22 @@
   if (scaleSim) {
     const SCALES = {
       "1v1": {
-        img: "shot07.webp", badge: "1v1 DUEL", title: "Micro precision & instant takeover",
+        img: "shot07_thumb.webp", badge: "1v1 DUEL", title: "Micro precision & instant takeover",
         desc: "Tight tactical duels where every tank hull-down angle, APFSDS shot, lean corner, and FPV drone strike swings the entire match.",
         m: [["Commanders", "1 vs 1"], ["Domains", "Land + FPV"], ["Theater", "Compact"], ["Tempo", "Razor-fast"]],
       },
       "10v10": {
-        img: "shot01.webp", badge: "10v10 SKIRMISH", title: "Combined-arms blocks & urban canyons",
+        img: "shot01_thumb.webp", badge: "10v10 SKIRMISH", title: "Combined-arms blocks & urban canyons",
         desc: "Coordinate mechanized columns, multi-storey Downtown infantry squads, AH-64E Apaches, and artillery batteries across contesting sectors.",
         m: [["Commanders", "Up to 20"], ["Domains", "Land + Air"], ["Theater", "Urban / Field"], ["Tempo", "Combined arms"]],
       },
       "30v30": {
-        img: "shot12.webp", badge: "30v30 FRONT", title: "Full air-defense nets & carrier wings",
+        img: "shot12_thumb.webp", badge: "30v30 FRONT", title: "Full air-defense nets & carrier wings",
         desc: "Multi-layered SAM envelopes, EW jamming bubbles, fiber-optic strike drones, carrier catapult launches, and deep armored breakthroughs.",
         m: [["Commanders", "Up to 60"], ["Domains", "Land + Air + Sea"], ["Theater", "Operational"], ["Tempo", "Sustained front"]],
       },
       "100v100": {
-        img: "shot16.webp", badge: "100v100 TOTAL WAR", title: "Theater-scale World War 3",
+        img: "shot16_thumb.webp", badge: "100v100 TOTAL WAR", title: "Theater-scale World War 3",
         desc: "Nine Dynamic World Theaters built on deterministic fixed-point Rust + Bevy simulation — zoom out for NATO map command or dive straight into one rifleman.",
         m: [["Commanders", "200 Active"], ["Domains", "All-Domain"], ["Theater", "Full Dynamic"], ["Tempo", "Total war"]],
       },
@@ -466,7 +558,7 @@
       if (desc) desc.textContent = s.desc;
       if (metrics) metrics.innerHTML = s.m.map(([k, v]) => `<div class="scale-metric"><span>${k}</span><b>${v}</b></div>`).join("");
     };
-    $$("[data-scale]", scaleSim).forEach((b) => b.addEventListener("click", () => setScale(b.dataset.scale)));
+    $$("[data-scale]", scaleSim).forEach((b) => b.addEventListener("click", () => { emit("scale_click", b.dataset.scale); setScale(b.dataset.scale); }));
     setScale("100v100");
   }
 
@@ -475,31 +567,31 @@
   if (armouryDeck) {
     const SUBS = {
       turret: {
-        img: "shot08.webp", tag: "FIREPOWER // RWS & TURRETS",
+        img: "shot08_thumb.webp", tag: "FIREPOWER // RWS & TURRETS",
         title: "Stabilized turrets, RWS & missile pods",
         desc: "Equip remote weapon stations, coaxial upgrades, dual-mode ATGM pods, and main gun enhancements across 21 articulated hero vehicle classes.",
-        chips: ["RWS Turrets", "ATGM Pods", "Stabilized Mounts", "SK-CR / MP-CR"],
+        chips: ["RWS Turrets", "ATGM Pods", "SK-CR (Offline, Zero MTX)", "MP-CR (Online Only)"],
       },
       armor: {
-        img: "shot07.webp", tag: "SURVIVABILITY // ERA & APS",
+        img: "shot07_thumb.webp", tag: "SURVIVABILITY // ERA & APS",
         title: "Composite skirts, ERA blocks & Trophy APS",
         desc: "Layer reactive armor kits, slat cages, and hard-kill active protection systems that intercept incoming ATGMs and shaped-charge warheads physically.",
         chips: ["Reactive ERA", "Trophy APS", "Side Skirts", "Deterministic Hitboxes"],
       },
       optics: {
-        img: "shot09.webp", tag: "SENSORS // CITV & FLIR",
+        img: "shot09_thumb.webp", tag: "SENSORS // CITV & FLIR",
         title: "Thermal CITV sights, laser rangefinders & NVG",
         desc: "Upgrade commander independent thermal viewers, White-Hot / Black-Hot FLIR, and night-vision modules tuned for Dusk, Fog, Rain, and pitch-black Night maps.",
         chips: ["CITV Thermals", "Laser Rangefinder", "FLIR Optics", "Night Vision"],
       },
       ew: {
-        img: "shot10.webp", tag: "SPECTRUM // EW & SATCOM",
+        img: "shot10_thumb.webp", tag: "SPECTRUM // EW & SATCOM",
         title: "Electronic warfare masts & SATCOM links",
         desc: "Mount mast-elevated radio jammers, anti-drone emitters, and resilient SATCOM uplinks to counter wireless FPV swarms while keeping command links alive.",
         chips: ["EW Jammers", "SATCOM Masts", "Fiber-Optic Immune", "EMCON Ready"],
       },
       skins: {
-        img: "shot05.webp", tag: "APPEARANCE // 768 FINISHES",
+        img: "shot05_thumb.webp", tag: "APPEARANCE // 768 FINISHES",
         title: "768 deterministic skins & Carbon-Gold armor",
         desc: "Stand out on the poured satin-epoxy hangar turntable with 768 curated finishes, including Carbon-Gold bevel armor with dark untouched tracks and running gear.",
         chips: ["768 Finishes", "Carbon-Gold Bevel", "Clean Running Gear", "Persistent in MP"],
@@ -516,7 +608,7 @@
       if (desc) desc.textContent = s.desc;
       if (chips) chips.innerHTML = s.chips.map((c) => `<span>${c}</span>`).join("");
     };
-    $$("[data-armoury-tab]", armouryDeck).forEach((b) => b.addEventListener("click", () => setSub(b.dataset.armouryTab)));
+    $$("[data-armoury-tab]", armouryDeck).forEach((b) => b.addEventListener("click", () => { emit("armoury_click", b.dataset.armouryTab); setSub(b.dataset.armouryTab); }));
     setSub("turret");
   }
 
@@ -548,7 +640,7 @@
         `<div class="cap-row"><div class="cap-head"><span>${k}</span><b>${v}</b></div><div class="cap-bar"><i style="width:${v}%"></i></div></div>`
       ).join("");
     };
-    $$("[data-nation-btn]", nationDeck).forEach((b) => b.addEventListener("click", () => setNation(b.dataset.nationBtn)));
+    $$("[data-nation-btn]", nationDeck).forEach((b) => b.addEventListener("click", () => { emit("nation_click", b.dataset.nationBtn); setNation(b.dataset.nationBtn); }));
     setNation("US");
   }
 
@@ -569,7 +661,13 @@
       });
       if (empty) empty.style.display = n ? "none" : "block";
     };
-    input?.addEventListener("input", apply);
+    let faqTimer = 0;
+    input?.addEventListener("input", () => {
+      apply();
+      clearTimeout(faqTimer);
+      const val = (input.value || "").trim().slice(0, 60);
+      if (val.length >= 2) faqTimer = setTimeout(() => emit("faq_search", val), 650);
+    });
     $$("[data-cat-filter]").forEach((b) => b.addEventListener("click", () => {
       cat = b.dataset.catFilter;
       $$("[data-cat-filter]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
@@ -660,7 +758,7 @@
       if (!reduced) heroVideo.play().catch(() => {});
       else { heroVideo.removeAttribute("autoplay"); heroVideo.pause(); }
     };
-    tiles.forEach((t) => t.addEventListener("click", () => switchHero(t.dataset.heroTile)));
+    tiles.forEach((t) => t.addEventListener("click", () => { emit("dock_click", t.dataset.heroTile); switchHero(t.dataset.heroTile); }));
     heroReset?.addEventListener("click", () => {
       heroVideo.pause();
       heroVideo.classList.remove("on");

@@ -115,13 +115,14 @@ button.chip:hover { color: #fff; border-color: rgba(255, 255, 255, .42); backgro
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--phos); box-shadow: 0 0 10px var(--phos); animation: pulse 2.4s infinite; }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
 
+section[id], div[id], .spec-strip { scroll-margin-top: 96px; }
 /* ---------------------------------------------------------------- airy light frosted-glass pill navbar */
 .site-header {
   position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 900;
   width: min(1160px, calc(100% - 36px)); border-radius: var(--r-pill);
-  background: rgba(255, 255, 255, .18); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  border: 1px solid rgba(255, 255, 255, .42);
-  box-shadow: 0 12px 34px rgba(8, 18, 32, .18), inset 0 1px 0 rgba(255, 255, 255, .38);
+  background: rgba(11, 18, 29, .46); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, .36);
+  box-shadow: 0 12px 34px rgba(8, 18, 32, .26), inset 0 1px 0 rgba(255, 255, 255, .28);
   transition: background .28s ease, border-color .28s ease, box-shadow .28s ease;
 }
 .site-header.scrolled {
@@ -205,10 +206,28 @@ button.chip:hover { color: #fff; border-color: rgba(255, 255, 255, .42); backgro
 .hero-live-pill:hover { background: rgba(11, 18, 29, .86); }
 
 .hero-body { position: relative; z-index: 4; width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 24px clamp(28px, 4vh, 42px); }
-.hero-copy { max-width: 780px; margin-bottom: clamp(24px, 4vh, 46px); }
+.hero-copy { max-width: 780px; margin-bottom: clamp(22px, 3.6vh, 42px); }
 .hero-h1 {
   font: 800 clamp(2.8rem, 5.4vw, 4.7rem)/.94 var(--head); text-transform: uppercase; letter-spacing: .01em;
-  color: #fff; text-shadow: 0 4px 28px rgba(0, 0, 0, .4); margin: 0 0 24px;
+  color: #fff; text-shadow: 0 4px 28px rgba(0, 0, 0, .48); margin: 0 0 12px;
+}
+.hero-sub {
+  margin: 0 0 20px; font: 500 clamp(.94rem, 1.35vw, 1.08rem)/1.4 var(--body); color: #eef5fc;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, .75); max-width: 72ch;
+}
+.hero-trust {
+  display: inline-block; margin: 12px 0 0; font: 500 .78rem/1.35 var(--mono); letter-spacing: .04em; color: #eef5fc;
+  background: rgba(8, 14, 24, .54); border: 1px solid rgba(255, 255, 255, .18); border-radius: var(--r-pill);
+  padding: 6px 12px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.hero-trust s { color: rgba(255, 255, 255, .62); margin-right: 4px; }
+.hero-trust b { color: #fff; }
+.hero-art-tag {
+  position: absolute; top: 88px; left: max(22px, calc(50% - 570px)); z-index: 4; pointer-events: none;
+  font: 500 .64rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase;
+  color: rgba(255, 255, 255, .84); background: rgba(11, 18, 29, .48);
+  border: 1px solid rgba(255, 255, 255, .22); border-radius: var(--r-pill); padding: 5px 10px;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
 }
 .hero-cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .hero-cta-row .btn-trailer {
@@ -710,20 +729,20 @@ dialog::backdrop { background: rgba(4, 7, 12, .92); backdrop-filter: blur(10px);
 .foot-bottom { margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; font: 500 .72rem/1.5 var(--mono); color: var(--faint); letter-spacing: .04em; }
 .foot-bottom .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .foot-bottom button { font: inherit; color: var(--dim); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
-.to-top { position: fixed; right: 18px; bottom: 82px; z-index: 800; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(13, 20, 31, .84); backdrop-filter: blur(16px); border: 1px solid var(--line2); cursor: pointer; opacity: 0; transform: translateY(12px); transition: opacity .25s, transform .25s; pointer-events: none; }
+.to-top { position: fixed; right: 20px; bottom: 76px; z-index: 800; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(13, 20, 31, .84); backdrop-filter: blur(16px); border: 1px solid var(--line2); cursor: pointer; opacity: 0; transform: translateY(12px); transition: opacity .25s, transform .25s; pointer-events: none; }
 .to-top.show { opacity: 1; transform: none; pointer-events: auto; }
 .to-top:hover { background: #fff; color: var(--accent-ink); }
 
-/* ---------------------------------------------------------------- sticky scroll CTA pill dock */
+/* ---------------------------------------------------------------- sticky scroll CTA pill dock (lower-right desktop) */
 .sticky-cta {
-  position: fixed; left: 50%; bottom: 16px; z-index: 820; max-width: calc(100vw - 24px);
-  transform: translate(-50%, 120px); opacity: 0; pointer-events: none; border-radius: var(--r-pill);
+  position: fixed; left: auto; right: 20px; bottom: 16px; z-index: 820; max-width: calc(100vw - 24px);
+  transform: translateY(120px); opacity: 0; pointer-events: none; border-radius: var(--r-pill);
   transition: transform .35s var(--ease), opacity .28s ease;
   display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 20px;
-  background: rgba(11, 17, 26, .84); backdrop-filter: blur(22px) saturate(1.4); -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  background: rgba(11, 17, 26, .88); backdrop-filter: blur(22px) saturate(1.4); -webkit-backdrop-filter: blur(22px) saturate(1.4);
   border: 1px solid rgba(255, 255, 255, .24); box-shadow: 0 22px 58px rgba(0, 0, 0, .62);
 }
-.sticky-cta.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+.sticky-cta.show { transform: translateY(0); opacity: 1; pointer-events: auto; }
 .sticky-cta .sc-meta { display: flex; align-items: center; gap: 10px; white-space: nowrap; font: 600 .76rem/1 var(--mono); letter-spacing: .06em; }
 .sticky-cta .sc-brand { font: 700 .9rem/1 var(--head); letter-spacing: .16em; color: #fff; }
 .sticky-cta .sc-price s { color: var(--faint); margin-right: 6px; font-size: .72rem; }
@@ -772,7 +791,9 @@ dialog::backdrop { background: rgba(4, 7, 12, .92); backdrop-filter: blur(10px);
 .js .reveal.in { opacity: 1; transform: none; }
 
 /* landing page (/play/) */
-.landing .site-header .menu, .landing .site-header .nav-toggle { display: none; }
+.landing .site-header { width: min(560px, calc(100% - 28px)); }
+.landing .site-header .menu, .landing .site-header .nav-center, .landing .site-header .nav-toggle { display: none; }
+.landing .site-header .nav-actions { margin-left: auto; }
 .proof { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 
 /* 404 */
@@ -829,9 +850,15 @@ dialog::backdrop { background: rgba(4, 7, 12, .92); backdrop-filter: blur(10px);
   .brand img { height: 18px; }
   .nav-steam { padding: .58em 1em; font-size: .74rem; }
   .hero { padding-top: 84px; }
+  .hero-art img { object-position: 60% 34%; }
+  .hero-art-tag { top: 72px; left: 16px; font-size: .58rem; padding: 4px 8px; }
   .hero-tick { display: none; }
   .hero-body { padding: 0 16px 20px; }
   .hero-h1 { font-size: clamp(2.45rem, 11vw, 3.2rem); }
+  .hero-sub { font-size: .9rem; margin-bottom: 14px; }
+  .hero-cta-row { flex-direction: column; align-items: stretch; gap: 10px; }
+  .hero-cta-row .btn-trailer { width: 100%; justify-content: center; }
+  .hero-trust { font-size: .72rem; margin-top: 10px; border-radius: 12px; }
   .hero-dock { padding: 10px 10px 12px; border-radius: 16px; }
   .hero-dock-grid { gap: 7px; }
   .hero-tile { aspect-ratio: 16/11; border-radius: 10px; }
@@ -841,7 +868,9 @@ dialog::backdrop { background: rgba(4, 7, 12, .92); backdrop-filter: blur(10px);
   .domain-tabs, .armoury-tabs { grid-template-columns: repeat(2, 1fr); }
   .nation-tabs { grid-template-columns: repeat(4, 1fr); }
   .bento-card.span-7, .bento-card.span-5, .bento-card.span-6, .bento-card.span-4 { grid-column: span 1; min-height: 240px; }
-  .sticky-cta { gap: 10px; padding: 7px 7px 7px 14px; width: calc(100vw - 18px); justify-content: space-between; }
+  .sticky-cta { left: 9px; right: 9px; bottom: 12px; gap: 10px; padding: 7px 7px 7px 14px; width: auto; justify-content: space-between; transform: translateY(120px); }
+  .sticky-cta.show { transform: translateY(0); }
+  .to-top { right: 14px; bottom: 72px; width: 38px; height: 38px; }
   .sticky-cta .sc-brand, .sticky-cta .sale-timer { display: none; }
   .sticky-cta .btn { padding: .62em 1em; font-size: .76rem; }
   .gallery { grid-template-columns: 1fr; }
